@@ -1,0 +1,1588 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Rosary – History</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root { --fg:#e7ecf3; --bg:#11151b; --muted:#99a3b5; --accent:#4aa3ff; --bad:#ff5a6b; --ok:#58d38c; --card:#171c23; }
+  html,body { margin:0; font:15px/1.45 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; color:var(--fg); background:var(--bg); }
+  header { padding:14px 18px; border-bottom:1px solid #222a34; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0 12px 0 0; color:#fff; }
+  button { background:#1f2732; color:var(--fg); border:1px solid #2a3442; border-radius:8px; padding:8px 12px; cursor:pointer; }
+  button:hover { border-color:#39495d; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#02101f; }
+  button.danger { background:#2a171a; border-color:#512227; color:#ffc4c9; }
+.wrap {
+  max-width: 1800px;       /* keeps content centered, max 1800px wide */
+  margin: 0 auto;
+  padding: 12px;
+}
+
+.grid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+}
+
+@media (max-width: 800px) {
+  .grid {
+    grid-template-columns: 1fr;  /* collapse to single column on small screens */
+  }
+}
+
+.card {
+  background: #101722;
+  border: 1px solid #1a2733;
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.25);
+}
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .muted { color:var(--muted); }
+  .badge { display:inline-block; padding:2px 6px; border-radius:6px; background:#1f2732; border:1px solid #2a3442; }
+  .pill { border-radius:999px; padding:2px 8px; }
+  .sep { height:1px; background:#202733; margin:8px 0; }
+  .chart-wrap { height:360px; }
+  select, input[type="file"] { background:#0f141a; color:var(--fg); border:1px solid #2a3442; border-radius:8px; padding:6px 8px; }
+  #histChart { display:block; width:100%; height:340px; }
+  .scroll { overflow-y:auto; overflow-x:hidden; padding-right:12px; box-sizing:border-box; scrollbar-gutter: stable; }
+  .entry {
+    display:grid;
+    grid-template-columns:
+      minmax(90px, 1.15fr)
+      minmax(0, 3fr)
+      minmax(56px, 0.6fr)
+      minmax(88px, 0.9fr)
+      minmax(110px, 1.1fr);
+    gap:10px;
+    padding:6px 0 6px 8px;
+    border-bottom:1px solid #1a2733;
+    align-items:center;
+  }
+  .entry:last-child { border-bottom:none; }
+  .entry > * { min-width:0; }
+  .entry .dt { color:#cfe4ff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .entry .meta { color:var(--muted); }
+  .entry .pill { text-align:center; justify-self:end; }
+  .entry .intent-slot { justify-self:end; }
+  .pill.intent { background:#14202b; border:1px solid #213446; color:#cfe4ff; }
+  .entry .actions { justify-self:end; display:flex; gap:6px; flex-wrap:wrap; }
+  .btn-sm { padding:4px 8px; border-radius:8px; font-size:13px; }
+  .entry-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #101722;
+    border-bottom: 1px solid #223245;
+    padding: 8px 0;
+  }
+  .sortbtn { background: transparent; border: none; padding: 0; color: #cfe4ff; cursor: pointer; font-weight: 650; }
+  .sortbtn:hover { text-decoration: underline; }
+
+  dialog {
+    border: 1px solid #2a3442;
+    border-radius: 14px;
+    background: #0f141a;
+    color: var(--fg);
+    width: min(720px, calc(100vw - 32px));
+  }
+  dialog::backdrop { background: rgba(0,0,0,.55); }
+  .dlg-row { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+  .dlg-row > label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); }
+  .dlg-row input, .dlg-row select { min-width: 160px; }
+  .dlg-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:12px; }
+  @media (max-width: 700px) {
+    .entry {
+      grid-template-columns: 1fr auto auto auto;
+      grid-template-areas:
+        "dt part intent actions"
+        "main main main main";
+      row-gap: 4px;
+    }
+    .entry .dt { grid-area: dt; }
+    .entry .main { grid-area: main; }
+    .entry .part { grid-area: part; }
+    .entry .intent-slot { grid-area: intent; }
+    .entry .actions { grid-area: actions; justify-self:end; }
+  }
+/* Legend layout */
+#legend {
+  display: flex;
+  flex-direction: column;
+  align-items: center;   /* center horizontally */
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.legend-row {
+  display: flex;
+  flex-wrap: wrap;       /* wrap if too many items */
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  font-size: 0.85rem;
+  color: #cfe4ff;
+  white-space: nowrap;
+}
+
+.legend-color {
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  border-radius: 3px;
+  border: 1px solid #333;
+}
+
+/* Hatched variant uses a CSS variable for the base color */
+.legend-color.hatched{
+  /* base color comes from --legend-base */
+  background-color: var(--legend-base);
+
+  /* dark gray hatch on top */
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(0,0,0,0.45) 0,
+    rgba(0,0,0,0.45) 2px,
+    transparent 2px,
+    transparent 4px
+  );
+}
+</style>
+
+<!-- Chart.js + patternomaly (striped overlay for intentions) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/patternomaly@1.3.2/dist/patternomaly.min.js"></script>
+</head>
+
+<body>
+<header>
+  <h1>History (BLE)</h1>
+  <button id="btnConnect" class="primary">Connect</button>
+  <span id="devName" class="badge muted">– not connected –</span>
+  <span id="mtu" class="badge pill"></span>
+</header>
+
+<div class="wrap">
+  <main class="grid">
+  <!-- FS panel -->
+  <section class="card">
+    <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+      <div class="row">
+        <button id="btnList">Refresh</button>
+        <button id="btnOpen">Open &amp; Parse</button>
+        <button id="btnDownload">Download Raw</button>
+      </div>
+    </div>
+
+    <div class="row" style="gap:6px; margin-bottom:8px;">
+      <button id="btnDeleteLog" class="danger">Delete Log</button>
+      <button id="btnCreateNew">Create New Log</button>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="row" style="gap:8px; align-items:center;">
+      <strong>Restore history.bin</strong>
+      <input type="file" id="restoreInput" accept=".bin,application/octet-stream" />
+      <button id="btnRestore">Upload &amp; Restore</button>
+      <span id="upProg" class="badge pill muted" style="display:none;"></span>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="muted" id="fsInfo"></div>
+
+  <div class="row" style="margin-top:8px;">
+    <span id="parseSummary" class="badge"></span>
+    <span id="dlProgress" class="badge pill muted" style="display:none;"></span>
+  </div>
+    <div id="fileList" style="margin-top:8px;"></div>
+  </section>
+
+  <!-- Chart panel -->
+<section class="card">
+  <div class="row chart-header" style="justify-content:space-between;">
+    <strong>Activity</strong>
+    <div class="row">
+      <label>Bucket:</label>
+      <select id="bucketSel">
+        <option value="day" selected>Day</option>
+        <option value="week">Week</option>
+        <option value="month">Month</option>
+        <option value="year">Year</option>
+      </select>
+      <button id="btnPrev">&#x25C0; Prev</button>
+      <button id="btnNext">Next &#x25B6;</button>
+      <span id="periodLabel" class="badge"></span>
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <canvas id="histChart"></canvas>
+  </div>
+  <div id="legend">
+    <div class="legend-row" id="legendRow1"></div>
+    <div class="legend-row" id="legendRow2"></div>
+  </div>
+
+</section>
+
+  <!-- Entries list panel -->
+  <section class="card">
+    <div class="row" style="justify-content:space-between;">
+      <strong>Entries</strong>
+      <div class="row">
+        <button id="btnDownloadEdited" class="btn-sm" style="display:none;">Download Edited</button>
+        <button id="btnRestoreEdited" class="btn-sm primary" style="display:none;">Upload Edited</button>
+        <span id="entriesCount" class="badge muted">–</span>
+        <span id="entriesDirty" class="badge pill" style="display:none; border-color:#39495d;">edited</span>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="muted" style="margin-bottom:6px;">Time is shown in your local timezone.</div>
+    <div id="entriesList" class="scroll" style="max-height:360px;"></div>
+  </section>
+  </main>
+</div>
+
+<dialog id="editDlg">
+  <form method="dialog" style="margin:0;">
+    <h3 style="margin:0 0 10px 0;">Edit entry</h3>
+    <div class="dlg-row">
+      <label>Date
+        <input id="editDate" type="date" required />
+      </label>
+      <label>Time
+        <input id="editTime" type="time" step="1" required />
+      </label>
+      <label>Prayer
+        <select id="editPk"></select>
+      </label>
+      <label>Part
+        <select id="editDec"></select>
+      </label>
+      <label style="flex-direction:row; align-items:center; gap:8px;">
+        <input id="editIntent" type="checkbox" />
+        <span>Intention</span>
+      </label>
+    </div>
+    <div class="dlg-actions">
+      <button value="cancel">Cancel</button>
+      <button class="primary" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+/*** UUIDs (History FS service – separate from wallpaper FS) ***/
+const FS_SVC_UUID   = "12345678-1234-5678-1234-56789abcf100";
+const FS_CTRL_UUID  = "12345678-1234-5678-1234-56789abcf101";
+const FS_INFO_UUID  = "12345678-1234-5678-1234-56789abcf102";
+const FS_DATA_UUID  = "12345678-1234-5678-1234-56789abcf103";
+const FS_STAT_UUID  = "12345678-1234-5678-1234-56789abcf104";
+
+/*** History opcodes (0x70..) ***/
+const OPC = {
+  LIST:        0x70,
+  SEND_OPEN:   0x71,
+  SEND_NEXT:   0x72,
+  SEND_CLOSE:  0x73,
+  DELETE:      0x74,      // (unused here)
+  DELETE_LOG:  0x75,
+  CREATE_NEW:  0x76,
+  RESTORE_BEGIN: 0x77,  // [size32LE]
+  RESTORE_DATA:  0x78,  // [payload...][crc32LE]
+  RESTORE_DONE:  0x79,  // []
+  SET_RTC: 0x7A,
+};
+
+/*** BLE state ***/
+let server, service;
+let chCtrl, chInfo, chData, chStat;
+
+/*** UI helpers ***/
+const $ = sel => document.querySelector(sel);
+function log(...args){ console.debug('[hist]', ...args); }
+
+function formatRtcNowForDevice() {
+  const now = new Date(); // LOCAL time
+
+  // Month name in English, using *local* time
+  const month = now.toLocaleString('en-US', { month: 'short' }); // "Jan".."Dec"
+  const day   = String(now.getDate()).padStart(2, '0');          // 01..31
+  const year  = now.getFullYear();
+
+  const hh = String(now.getHours()).padStart(2, '0');            // 00..23
+  const mm = String(now.getMinutes()).padStart(2, '0');          // 00..59
+  const ss = String(now.getSeconds()).padStart(2, '0');          // 00..59
+
+  return { date: `${month} ${day} ${year}`, time: `${hh}:${mm}:${ss}` };
+}
+
+async function setRtcNow() {
+  if (!chCtrl) return;
+  const { date, time } = formatRtcNowForDevice();
+  const encDate = new TextEncoder().encode(date);
+  const encTime = new TextEncoder().encode(time);
+
+  const pkt = new Uint8Array(1 + 1 + encDate.length + 1 + encTime.length);
+  let o = 0;
+  pkt[o++] = OPC.SET_RTC;         // opcode 0x7A
+  pkt[o++] = encDate.length;      // dlen
+  pkt.set(encDate, o); o += encDate.length;
+  pkt[o++] = encTime.length;      // tlen
+  pkt.set(encTime, o);
+
+  console.debug('[hist] SET_RTC', date, time);
+  await chCtrl.writeValue(pkt);
+}
+
+/*** Connect ***/
+async function connect() {
+  const dev = await navigator.bluetooth.requestDevice({
+    acceptAllDevices: true,
+    optionalServices: [FS_SVC_UUID]
+  });
+  $('#devName').textContent = dev.name || '(unnamed)';
+  log(`Connecting to ${dev.name || dev.id}...`);
+
+  dev.addEventListener('gattserverdisconnected', () => {
+    log('Disconnected');
+    $('#devName').textContent = '– not connected –';
+    $('#mtu').textContent = '';
+    resetProgress();
+    resetUploadProgress?.();
+    updateEditedUi?.();
+  });
+
+  server = await dev.gatt.connect();
+  service = await server.getPrimaryService(FS_SVC_UUID);
+
+  chCtrl = await service.getCharacteristic(FS_CTRL_UUID);
+  chInfo = await service.getCharacteristic(FS_INFO_UUID);
+  chData = await service.getCharacteristic(FS_DATA_UUID);
+  chStat = await service.getCharacteristic(FS_STAT_UUID);
+
+  await chInfo.startNotifications();
+  chInfo.addEventListener('characteristicvaluechanged', onInfo);
+
+  await chData.startNotifications();
+  chData.addEventListener('characteristicvaluechanged', onData);
+
+  await chStat.startNotifications();
+  chStat.addEventListener('characteristicvaluechanged', onStat);
+
+  $('#mtu').textContent = `ATT cap≈${chData?.maxValueLength || 20}B`;
+  log('Connected. Subscribed to INFO/DATA/STAT.');
+  updateEditedUi?.();
+
+  // Auto-sync RTC here
+  try {
+    await setRtcNow();
+    log('RTC synced to host time');
+  } catch (e) {
+    log('RTC sync failed: ' + e);
+  }
+
+  // (Optional) refresh the file list in the background
+  try { await chCtrl.writeValue(new Uint8Array([OPC.LIST])); } catch {}
+
+  // 🔹 Auto-fetch and render /hist/history.bin
+  try {
+    await openAndRead('history.bin');
+  } catch (e) {
+    log('Auto-open history.bin failed: ' + e);
+  }
+}
+
+/*** INFO notifications: NDJSON {name,size}\n from LIST ***/
+function onInfo(e){
+  const v = new TextDecoder().decode(e.target.value);
+  for (const line of v.split('\n')) {
+    if (!line.trim()) continue;
+    try {
+      const obj = JSON.parse(line);
+      if (obj.name && typeof obj.size === 'number') {
+        appendFile(obj.name, obj.size);
+      }
+    } catch { /* ignore non-JSON */ }
+  }
+}
+
+/*** DATA notifications: file bytes (download) ***/
+let downloadActive = false;
+let downloadBuf = [];
+let downloadTarget = null;
+let downloadTotal = 0;
+let downloadSoFar = 0;
+let downloadSizeKnown = false;
+let downloadFinalized = false;
+let lastDownloadProgressTs = 0;
+const DOWNLOAD_PROGRESS_TIMEOUT_MS = 30000;
+
+function showProgress() {
+  const el = $('#dlProgress');
+  if (!downloadActive) { el.style.display = 'none'; return; }
+  el.style.display = 'inline-block';
+  if (downloadSizeKnown) {
+    const pct = downloadTotal > 0
+      ? Math.min(100, Math.floor((downloadSoFar * 100) / downloadTotal))
+      : 100;
+    el.textContent = downloadTotal > 0
+      ? `Downloading ${downloadSoFar}/${downloadTotal} B (${pct}%)`
+      : 'Downloading 0/0 B (100%)';
+  } else {
+    el.textContent = `Downloading ${downloadSoFar} B`;
+  }
+}
+function resetProgress(){
+  downloadActive = false;
+  downloadBuf = [];
+  downloadTarget = null;
+  downloadTotal = 0;
+  downloadSoFar = 0;
+  downloadSizeKnown = false;
+  lastDownloadProgressTs = 0;
+  $('#dlProgress').style.display = 'none';
+}
+
+function onData(e){
+  if (!downloadActive) return;
+  const value = e.target.value;
+  const chunk = new Uint8Array(
+    value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength)
+  );
+
+  if (downloadTarget) {
+    const remaining = Math.max(0, downloadTarget.length - downloadSoFar);
+    const take = Math.min(remaining, chunk.length);
+    if (take > 0) downloadTarget.set(chunk.subarray(0, take), downloadSoFar);
+    if (take < chunk.length) downloadBuf.push(chunk.subarray(take));
+  } else {
+    downloadBuf.push(chunk);
+  }
+  downloadSoFar += chunk.length;
+  lastDownloadProgressTs = performance.now();
+  showProgress();
+}
+
+/*** STAT notifications: 1B code + 4B aux(LE) ***/
+function rd32LE(dv, off){ return dv.getUint32(off, true); }
+let upCredits = 0;  // upload credits (0x01 from firmware)
+
+function onStat(e){
+  const dv = e.target.value;
+  if (!dv || dv.byteLength < 5) {
+    log('Ignoring short STAT packet', dv?.byteLength ?? 0);
+    return;
+  }
+  const code = dv.getUint8(0);
+  const aux  = rd32LE(dv,1);
+
+  switch (code) {
+    case 0xD0:
+      downloadTotal = aux >>> 0;
+      downloadSizeKnown = true;
+      downloadSoFar = 0;
+      downloadBuf = [];
+      downloadTarget = downloadTotal > 0 ? new Uint8Array(downloadTotal) : new Uint8Array(0);
+      showProgress();
+      break;
+    case 0xD1:
+      if (downloadActive) finalizeDownload();
+      resetProgress();
+      break;
+    case 0xD2:
+      if (downloadActive) finalizeDownload();
+      resetProgress();
+      break;
+    case 0x01: upCredits++; showUploadProgress(); break;
+    case 0x00: break;
+    default:
+      if (code >= 0xE0) {
+        $('#fsInfo').textContent = `History transfer failed (status 0x${code.toString(16).toUpperCase()}).`;
+        window.__lastBlob = null;
+        resetProgress();
+      }
+      log('STAT', code, aux);
+  }
+}
+
+/*** File list (display only, single file) ***/
+function resetList(){
+  $('#fileList').innerHTML = '';
+}
+function appendFile(name, size){
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = `<span class="mono">${name}</span><span class="muted">${size} B</span>`;
+  $('#fileList').appendChild(row);
+}
+
+/*** Commands ***/
+async function doList(){
+  if (!chCtrl) return;
+  resetList();
+  await chCtrl.writeValue(new Uint8Array([OPC.LIST]));
+}
+
+async function openAndRead(name = 'history.bin'){
+  if (!chCtrl) return;
+
+  // reset progress
+  downloadActive = true;
+  downloadBuf = [];
+  downloadTarget = null;
+  downloadTotal = 0;
+  downloadSoFar = 0;
+  downloadSizeKnown = false;
+  downloadFinalized = false;
+  lastDownloadProgressTs = performance.now();
+  window.__lastBlob = null;
+  showProgress();
+
+  // OPEN file
+  const enc = new TextEncoder().encode(name);
+  const pkt = new Uint8Array(1 + 1 + enc.length);
+  pkt[0] = OPC.SEND_OPEN;
+  pkt[1] = enc.length;
+  pkt.set(enc, 2);
+  await chCtrl.writeValue(pkt);
+
+  const metadataDeadline = performance.now() + 2000;
+  while (downloadActive && !downloadSizeKnown && performance.now() < metadataDeadline) {
+    await new Promise(r => setTimeout(r, 10));
+  }
+  if (!downloadSizeKnown) {
+    $('#fsInfo').textContent = 'History download rejected: the device did not report a file size.';
+    try { await chCtrl.writeValue(new Uint8Array([OPC.SEND_CLOSE])); } catch {}
+    resetProgress();
+    return;
+  }
+
+  // Let firmware choose a chunk that fits the negotiated ATT MTU. Request one
+  // chunk at a time and wait for its notification before asking for another.
+  const nextPkt = new Uint8Array([OPC.SEND_NEXT, 0x00, 0x00]);
+  let guard = 0;
+  let idleRounds = 0;
+  while (downloadActive && guard < 4000) {
+    const before = downloadSoFar;
+    try {
+      await chCtrl.writeValue(nextPkt);
+    } catch {
+      idleRounds++;
+      guard++;
+      await new Promise(r => setTimeout(r, 40));
+      if (idleRounds >= 5 || performance.now() - lastDownloadProgressTs > DOWNLOAD_PROGRESS_TIMEOUT_MS) break;
+      continue;
+    }
+
+    const progressed = await waitForDownloadProgress(before, 1000);
+    if (!downloadActive) break;
+    if (progressed) idleRounds = 0;
+    else idleRounds++;
+
+    if (downloadSizeKnown && downloadSoFar >= downloadTotal) break;
+    if (idleRounds >= 5) break;
+    if (performance.now() - lastDownloadProgressTs > DOWNLOAD_PROGRESS_TIMEOUT_MS) break;
+    guard++;
+  }
+
+  // best-effort CLOSE
+  try { await chCtrl.writeValue(new Uint8Array([OPC.SEND_CLOSE])); } catch {}
+
+  // Some stacks deliver the CLOSE status after writeValue resolves. If it does
+  // not arrive promptly, finalize only when the announced byte count is exact.
+  await new Promise(r => setTimeout(r, 100));
+  if (downloadActive) {
+    finalizeDownload();
+    resetProgress();
+  }
+}
+
+async function waitForDownloadProgress(before, timeoutMs){
+  const deadline = performance.now() + timeoutMs;
+  while (downloadActive && downloadSoFar === before && performance.now() < deadline) {
+    await new Promise(r => setTimeout(r, 10));
+  }
+  return downloadSoFar > before;
+}
+
+function finalizeDownload(){
+  if (downloadFinalized) return true;
+  downloadFinalized = true;
+
+  const targetBytes = downloadTarget
+    ? downloadTarget.subarray(0, Math.min(downloadSoFar, downloadTarget.length))
+    : new Uint8Array(0);
+  const bufferedSize = downloadBuf.reduce((a,b)=>a+b.length, 0);
+  const bytes = new Uint8Array(targetBytes.length + bufferedSize);
+  bytes.set(targetBytes, 0);
+  let offset = targetBytes.length;
+  for (const chunk of downloadBuf) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+
+  const exactSize = downloadSizeKnown && bytes.length === downloadTotal;
+  const validRecordSize = bytes.length % 5 === 0;
+  if (!exactSize || !validRecordSize) {
+    const expected = downloadSizeKnown ? downloadTotal : 'unknown';
+    $('#fsInfo').textContent =
+      `History download rejected: received ${bytes.length} B, expected ${expected} B. Retry the download.`;
+    window.__lastBlob = null;
+    return false;
+  }
+
+  const blob = new Blob([bytes], {type:'application/octet-stream'});
+  parseHistory(bytes);
+  window.__lastBlob = { name: 'history.bin', blob };
+  $('#fsInfo').textContent = `Received and verified ${bytes.length} B.`;
+  return true;
+}
+
+function downloadRawFile(){
+  if (!window.__lastBlob || !window.__lastBlob.blob) { alert('No data yet. Use "Open & Parse" first.'); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(window.__lastBlob.blob);
+  a.download = 'history.bin';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2500);
+}
+
+/*** Delete / Create ***/
+async function deleteLog(){
+  if (!confirm('Delete history.bin (truncate)?')) return;
+  await chCtrl.writeValue(new Uint8Array([OPC.DELETE_LOG]));
+  await new Promise(r=>setTimeout(r,150));
+  doList();
+}
+async function createNewLog(){
+  if (!confirm('Create new empty history.bin?')) return;
+  await chCtrl.writeValue(new Uint8Array([OPC.CREATE_NEW]));
+  await new Promise(r=>setTimeout(r,150));
+  doList();
+}
+
+/*** ===== RESTORE (UPLOAD) ===== ***/
+let uploading = false;
+let upTotal = 0, upSent = 0;
+let lastCreditTs = 0;
+const CREDIT_STALL_MS = 2000;
+const PROGRESS_TIMEOUT_MS = 30000;
+const CHUNK_MAX = 200;
+const CHUNK_MIN = 40;
+let dynChunk = 160;
+
+function _crc32(bytes){
+  let crc = 0xFFFFFFFF>>>0;
+  for (let i=0;i<bytes.length;i++){
+    crc ^= bytes[i];
+    for (let j=0;j<8;j++) crc = (crc>>>1) ^ (0xEDB88320 & -(crc & 1));
+  }
+  return (~crc)>>>0;
+}
+function showUploadProgress(){
+  const el = $('#upProg');
+  if (!uploading) { el.style.display='none'; return; }
+  el.style.display='inline-block';
+  const pct = upTotal ? Math.min(100, Math.floor((upSent * 100) / upTotal)) : 0;
+  el.textContent = `Uploading ${upSent}/${upTotal} B (${pct}%)`;
+}
+function resetUploadProgress(){
+  uploading = false; upTotal = 0; upSent = 0; upCredits = 0;
+  $('#upProg').style.display='none';
+}
+
+async function doRestoreFromFile(f){
+  if (!f) { alert('Pick a history.bin file first.'); return; }
+  if (!chCtrl) { alert('Not connected.'); return; }
+
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  await doRestoreFromBytes(bytes);
+}
+
+async function doRestoreFromBytes(bytes){
+  if (!bytes || !bytes.length) { alert('No history data.'); return; }
+  if (!chCtrl) { alert('Not connected.'); return; }
+
+  if (bytes.length % 5 !== 0) {
+    if (!confirm(`File size ${bytes.length} is not a multiple of 5 bytes.\nUpload anyway?`)) return;
+  }
+
+  uploading = true; upTotal = bytes.length; upSent = 0; upCredits = 0;
+  dynChunk = Math.min(CHUNK_MAX, Math.max(CHUNK_MIN, 160));
+  showUploadProgress();
+
+  const sz = bytes.length >>> 0;
+  const begin = new Uint8Array(1 + 4);
+  begin[0] = OPC.RESTORE_BEGIN;
+  begin[1] =  sz        & 0xFF;
+  begin[2] = (sz >>  8) & 0xFF;
+  begin[3] = (sz >> 16) & 0xFF;
+  begin[4] = (sz >> 24) & 0xFF;
+
+  await chCtrl.writeValue(begin);
+
+  lastCreditTs = performance.now();
+  let guardWait = 0;
+  while (upCredits <= 0 && guardWait < 5000) {
+    if (performance.now() - lastCreditTs > CREDIT_STALL_MS) lastCreditTs = performance.now();
+    await new Promise(r=>setTimeout(r,10));
+    guardWait++;
+  }
+  if (upCredits <= 0) { alert('Device did not grant credit to start upload.'); resetUploadProgress(); return; }
+
+  for (let off = 0; off < bytes.length; ) {
+    let waited = 0;
+    while (upCredits <= 0) {
+      if (performance.now() - lastCreditTs > CREDIT_STALL_MS) {
+        dynChunk = Math.max(CHUNK_MIN, (dynChunk/2)|0);
+        lastCreditTs = performance.now();
+      }
+      if (waited > PROGRESS_TIMEOUT_MS/10) {
+        alert('Upload timed out (no credits).'); resetUploadProgress(); return;
+      }
+      await new Promise(r=>setTimeout(r,10));
+      waited++;
+    }
+    upCredits--;
+
+    const n = Math.min(dynChunk, bytes.length - off);
+    const slice = bytes.subarray(off, off + n);
+    const c = _crc32(slice);
+
+    const pkt = new Uint8Array(1 + n + 4);
+    pkt[0] = OPC.RESTORE_DATA;
+    pkt.set(slice, 1);
+    pkt[1 + n] =  c        & 0xFF;
+    pkt[2 + n] = (c >>  8) & 0xFF;
+    pkt[3 + n] = (c >> 16) & 0xFF;
+    pkt[4 + n] = (c >> 24) & 0xFF;
+
+    let wrote=false, tries=0;
+    while(!wrote && tries<3){
+      try { await chCtrl.writeValue(pkt); wrote=true; }
+      catch { tries++; await new Promise(r=>setTimeout(r,20)); }
+    }
+    if (!wrote) { alert('BLE write failed.'); resetUploadProgress(); return; }
+
+    off += n; upSent = off; showUploadProgress();
+
+    if (performance.now() - lastCreditTs < 300) {
+      dynChunk = Math.min(CHUNK_MAX, dynChunk + 16);
+    }
+  }
+
+  try { await chCtrl.writeValue(new Uint8Array([OPC.RESTORE_DONE])); } catch {}
+  uploading = false; showUploadProgress();
+
+  await new Promise(r=>setTimeout(r,200));
+  await doList();
+}
+
+/*** ===== Parsing & Chart ===== ***/
+const shades = {
+  none:['#9e9e9e','#8f8f8f','#808080','#717171','#626262'],
+  joyful:['#99ccff','#66b2ff','#3399ff','#1a7fd6','#0066cc'],
+  sorrowful:['#ff6666','#ff3333','#cc0000','#990000','#730000'],
+  glorious:['#66ff66','#33e633','#00cc00','#00a300','#007a00'],
+  luminous:['#ffe680','#ffdb4d','#ffcc00','#e6b800','#cc9a00'],
+  chaplet:'#8B4513',
+  peace:'#ffffff',
+  peaceBorder:'#808080',
+  other:['#d9b3ff','#c180ff','#b266ff','#8f4ee6','#6e38c9']
+};
+const PK_NAME = ['NONE','JOYFUL','LUMINOUS','SORROWFUL','GLORIOUS','DIVINE_MERCY','PEACE','OTHER'];
+const PK_LABEL = ['None','Joyful','Luminous','Sorrowful','Glorious','Divine Mercy','Chaplet of Peace','Other'];
+const PART_LABEL = ['C','I','II','III','IV','V'];
+const MIN_HISTORY_EPOCH = 1577836800; // 2020-01-01T00:00:00Z
+const MAX_HISTORY_EPOCH = 4102444800; // 2100-01-01T00:00:00Z
+
+function isPlausibleHistoryEpoch(ts){
+  return Number.isInteger(ts) && ts >= MIN_HISTORY_EPOCH && ts <= MAX_HISTORY_EPOCH;
+}
+
+function completionLabel(pk){
+  if (pk === 6) return 'Chaplet of Peace complete';
+  if (pk === 5) return 'Divine Mercy Chaplet complete';
+  return 'Chaplet complete';
+}
+
+function prayerLabel(pk){
+  return PK_LABEL[pk] || PK_NAME[pk] || ('PK' + pk);
+}
+
+function mixHex(a, b, t){
+  const pa = parseInt(a.slice(1), 16);
+  const pb = parseInt(b.slice(1), 16);
+  const ar = (pa >> 16) & 255, ag = (pa >> 8) & 255, ab = pa & 255;
+  const br = (pb >> 16) & 255, bg = (pb >> 8) & 255, bb = pb & 255;
+  const rr = Math.round(ar + (br - ar) * t);
+  const rg = Math.round(ag + (bg - ag) * t);
+  const rb = Math.round(ab + (bb - ab) * t);
+  return '#' + ((1<<24) + (rr<<16) + (rg<<8) + rb).toString(16).slice(1);
+}
+
+function colorFor(pk, part){
+  // part: 0 = chaplet-complete sentinel; 1..5 = decades I..V
+  if (pk === 6) return shades.peace;
+  if (pk === 5) return shades.chaplet; // Divine Mercy shown as a chaplet completion
+  const pal =
+    pk === 0 ? shades.none :
+    pk === 1 ? shades.joyful :
+    pk === 2 ? shades.luminous :
+    pk === 3 ? shades.sorrowful :
+    pk === 4 ? shades.glorious :
+    pk === 7 ? shades.other :
+    null;
+  if (!pal) return '#666';
+  if (part === 0) return mixHex(pal[pal.length - 1], '#000000', 0.45); // distinct from decade V
+  const idx = Math.min(5, Math.max(1, part)) - 1;
+  return pal[idx];
+}
+
+let gRows = []; // { idx:number, ts:uint32, date:Date, pk:uint3, dec:0..5, intent:boolean }
+let gEdited = false;
+let gEditingIdx = null; // idx into gRows (original file order)
+let gSort = { key: 'ts', dir: -1 }; // dir: 1 asc, -1 desc
+
+function updateEditedUi(){
+  const show = !!gEdited;
+  const connected = !!chCtrl;
+
+  const dirty = $('#entriesDirty');
+  if (dirty) dirty.style.display = show ? 'inline-block' : 'none';
+
+  const dl = $('#btnDownloadEdited');
+  if (dl) dl.style.display = show ? 'inline-block' : 'none';
+
+  const up = $('#btnRestoreEdited');
+  if (up) {
+    up.style.display = show ? 'inline-block' : 'none';
+    up.disabled = !connected;
+    up.title = connected ? '' : 'Connect to upload edited entries';
+  }
+}
+
+function setEdited(on){
+  gEdited = !!on;
+  updateEditedUi();
+}
+
+function deleteEntry(idx){
+  const rows = Array.isArray(gRows) ? gRows : [];
+  const at = rows.findIndex(x => x.idx === idx);
+  if (at < 0) return;
+
+  const r = rows[at];
+  const hasDate = !!r?.dateValid && r?.date instanceof Date;
+  const { date, time } = hasDate
+    ? fmtLocalDateTimeParts(r.date)
+    : { date: 'Date unavailable', time: '' };
+  const pkName = prayerLabel(r?.pk ?? '?');
+  const partLabel = PART_LABEL[r?.dec] || String(r?.dec ?? '?');
+  const intentTxt = r?.intent ? ' (Intention)' : '';
+
+  if (!confirm(`Delete this entry?\n\n${date} ${time}\n${pkName} — ${r?.dec === 0 ? completionLabel(r?.pk) : `Part ${partLabel}`}${intentTxt}`)) return;
+
+  if (gEditingIdx === idx) {
+    try { $('#editDlg')?.close?.(); } catch {}
+    gEditingIdx = null;
+  }
+
+  rows.splice(at, 1);
+  gRows = rows;
+  setEdited(true);
+  updateParseSummary();
+  renderChart();
+  renderEntries();
+}
+
+function startOfTodayUTC(){
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0,0,0,0));
+}
+function startOfFirmwareWeekUTC(d){
+  const dt = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0,0,0,0));
+  const dow = dt.getUTCDay(); // firmware buckets start on Sunday
+  dt.setUTCDate(dt.getUTCDate() - dow);
+  return dt;
+}
+function startOfMonthUTC(d){ return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); }
+function startOfYearUTC(d){  return new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); }
+
+const MONTH_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const WEEK_DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function fixedLabels(mode){
+  if (mode==='day')   return Array.from({length:24}, (_,h)=>String(h).padStart(2,'0'));
+  if (mode==='week')  return WEEK_DOW.slice();
+  if (mode==='month') return Array.from({length:31}, (_,d)=>String(d+1));
+  if (mode==='year')  return MONTH_SHORT.slice();
+  return [];
+}
+
+let periodAnchor = startOfTodayUTC();
+function setAnchorToNow(mode){
+  const now = new Date();
+  if (mode==='day')   periodAnchor = startOfTodayUTC();
+  if (mode==='week')  periodAnchor = startOfFirmwareWeekUTC(now);
+  if (mode==='month') periodAnchor = startOfMonthUTC(now);
+  if (mode==='year')  periodAnchor = startOfYearUTC(now);
+}
+function shiftAnchor(mode, dir){
+  if (mode==='day'){
+    periodAnchor = new Date(periodAnchor.getTime() + dir * 24*3600*1000);
+  } else if (mode==='week'){
+    periodAnchor = new Date(periodAnchor.getTime() + dir * 7*24*3600*1000);
+  } else if (mode==='month'){
+    const y = periodAnchor.getUTCFullYear();
+    const m = periodAnchor.getUTCMonth();
+    periodAnchor = new Date(Date.UTC(y, m + dir, 1));
+  } else if (mode==='year'){
+    const y = periodAnchor.getUTCFullYear();
+    periodAnchor = new Date(Date.UTC(y + dir, 0, 1));
+  }
+}
+function getPeriodBounds(mode){
+  if (mode==='day'){
+    const s = new Date(Date.UTC(periodAnchor.getUTCFullYear(), periodAnchor.getUTCMonth(), periodAnchor.getUTCDate()));
+    const e = new Date(s.getTime() + 24*3600*1000);
+    return {start:s, end:e};
+  }
+  if (mode==='week'){
+    const s = startOfFirmwareWeekUTC(periodAnchor);
+    const e = new Date(s.getTime() + 7*24*3600*1000);
+    return {start:s, end:e};
+  }
+  if (mode==='month'){
+    const s = new Date(Date.UTC(periodAnchor.getUTCFullYear(), periodAnchor.getUTCMonth(), 1));
+    const e = new Date(Date.UTC(periodAnchor.getUTCFullYear(), periodAnchor.getUTCMonth()+1, 1));
+    return {start:s, end:e};
+  }
+  if (mode==='year'){
+    const s = new Date(Date.UTC(periodAnchor.getUTCFullYear(), 0, 1));
+    const e = new Date(Date.UTC(periodAnchor.getUTCFullYear()+1, 0, 1));
+    return {start:s, end:e};
+  }
+  return {start:startOfTodayUTC(), end:new Date()};
+}
+function fmtYMD(d){ return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`; }
+function periodText(mode){
+  if (mode==='day'){ return fmtYMD(periodAnchor); }
+  if (mode==='week'){
+    const {start:s, end:e} = getPeriodBounds('week');
+    const sTxt = fmtYMD(s);
+    const eTxt = fmtYMD(new Date(e.getTime() - 1));
+    return `Week: ${sTxt} – ${eTxt}`;
+  }
+  if (mode==='month'){
+    const y = periodAnchor.getUTCFullYear();
+    const m = MONTH_SHORT[periodAnchor.getUTCMonth()];
+    return `${m} ${y}`;
+  }
+  if (mode==='year'){ return String(periodAnchor.getUTCFullYear()); }
+  return '';
+}
+function binIndexForDate(d, mode, periodStart){
+  if (mode==='day'){
+    const sameDay = d.getUTCFullYear()===periodStart.getUTCFullYear()
+                 && d.getUTCMonth()===periodStart.getUTCMonth()
+                 && d.getUTCDate()===periodStart.getUTCDate();
+    return sameDay ? d.getUTCHours() : -1;
+  }
+  if (mode==='week'){
+    const diffMs = d - periodStart;
+    if (diffMs < 0 || diffMs >= 7*24*3600*1000) return -1;
+    return Math.floor(diffMs / (24*3600*1000));
+  }
+  if (mode==='month'){
+    const sameMonth = d.getUTCFullYear()===periodStart.getUTCFullYear()
+                   && d.getUTCMonth()===periodStart.getUTCMonth();
+    return sameMonth ? (d.getUTCDate()-1) : -1;
+  }
+  if (mode==='year'){
+    const sameYear = d.getUTCFullYear()===periodStart.getUTCFullYear();
+    return sameYear ? d.getUTCMonth() : -1;
+  }
+  return -1;
+}
+
+function buildDatasetsFixed(mode){
+  const {start:startUTC, end:endUTC} = getPeriodBounds(mode);
+  const labels = fixedLabels(mode);
+  const L = labels.length;
+  const datasets = [];
+
+  // A completed chaplet weighs the same as five completed decades. This mirrors
+  // the firmware/app statistics scale: one decade = 0.2, one completion = 1.0.
+  const categories = [
+    { pk:6, parts:[0] },
+    { pk:5, parts:[0] },
+    { pk:0, parts:[1,2,3,4,5] },
+    { pk:1, parts:[1,2,3,4,5] },
+    { pk:2, parts:[1,2,3,4,5] },
+    { pk:3, parts:[1,2,3,4,5] },
+    { pk:4, parts:[1,2,3,4,5] },
+    { pk:7, parts:[1,2,3,4,5] },
+  ];
+
+  for (const category of categories){
+    const pk = category.pk;
+    for (const part of category.parts){
+      const solid = new Array(L).fill(0);
+      const intent = new Array(L).fill(0);
+
+      for (const r of gRows){
+        if (!r.dateValid || !(r.date instanceof Date)) continue;
+        const t = r.date;
+        if (!(t >= startUTC && t < endUTC)) continue;
+
+        const bin = binIndexForDate(t, mode, startUTC);
+        if (bin < 0 || bin >= L) continue;
+
+        const rowIsPeace = r.pk === 6 && r.dec === 0;
+        const rowIsChaplet = !rowIsPeace && (r.dec === 0 || r.pk === 5);
+        if (pk === 6) {
+          if (!rowIsPeace) continue;
+        } else if (pk === 5) {
+          if (!rowIsChaplet) continue;
+        } else if (rowIsPeace || rowIsChaplet || r.pk !== pk || r.dec !== part) {
+          continue;
+        }
+
+        const weight = pk >= 5 && pk <= 6 ? 1 : 0.2;
+        if (r.intent) intent[bin] += weight; else solid[bin] += weight;
+      }
+
+      const base = colorFor(pk, part);
+      const stripe = (window.pattern && window.pattern.draw)
+        ? window.pattern.draw('diagonal', base, '#2e2e2e', 6)
+        : base;
+
+      const label = pk === 5 || pk === 6
+        ? completionLabel(pk)
+        : `${prayerLabel(pk)} ${PART_LABEL[part] || part}`;
+      const isPeace = pk === 6;
+
+      datasets.push({
+        label,
+        data: solid,
+        backgroundColor: base,
+        borderColor: isPeace ? shades.peaceBorder : 'transparent',
+        borderWidth: isPeace ? 1 : 0,
+        borderSkipped: isPeace ? false : 'start',
+        stack: 'all',
+        order: 1,
+        meta: { pk, part, isIntent:false, baseColor: base }
+      });
+      datasets.push({
+        label: `${label} (intent)`,
+        data: intent,
+        backgroundColor: stripe,
+        borderColor: isPeace ? shades.peaceBorder : 'transparent',
+        borderWidth: isPeace ? 1 : 0,
+        borderSkipped: isPeace ? false : 'start',
+        stack: 'all',
+        order: 2,
+        meta: { pk, part, isIntent:true, baseColor: base }
+      });
+    }
+  }
+
+  return { labels, datasets };
+}
+
+let histChart = null;
+
+function updateParseSummary(){
+  let decades = 0;
+  let chaplets = 0;
+  let peaceChaplets = 0;
+  let intentions = 0;
+  let undated = 0;
+
+  for (const r of gRows){
+    if (r.dec === 0 && r.pk === 6) peaceChaplets++;
+    else if (r.dec === 0) chaplets++;
+    else decades++;
+    if (r.intent) intentions++;
+    if (!r.dateValid) undated++;
+  }
+
+  $('#parseSummary').textContent =
+    `${gRows.length} record(s) — decades:${decades} chaplets:${chaplets} peace:${peaceChaplets} intentions:${intentions} undated:${undated}`;
+}
+
+function parseHistory(bytes){
+  const recSize = 5;
+  if (bytes.length % recSize !== 0) {
+    console.warn(`WARN: size ${bytes.length} not multiple of ${recSize}; trailing ${bytes.length%recSize}B ignored`);
+  }
+  const nrec = Math.floor(bytes.length / recSize);
+
+  gRows = [];
+  setEdited(false);
+
+  for (let i=0; i<nrec; i++){
+    const off = i * recSize;
+    const ts = (
+      (bytes[off]      ) |
+      (bytes[off+1] << 8) |
+      (bytes[off+2] <<16) |
+      (bytes[off+3] <<24)
+    ) >>> 0;
+    const b0  = bytes[off+4];
+    const pk  = (b0 >> 5) & 0x07;
+    const dec = (b0 >> 2) & 0x07;            // 0 => chaplet
+    const intent = (b0 & 0x01) !== 0;
+    const noDateTime = (b0 & 0x02) !== 0;
+    const dateValid = !noDateTime && isPlausibleHistoryEpoch(ts);
+
+    const d = dateValid ? new Date(ts * 1000) : null;
+
+    gRows.push({ idx: i, ts, date: d, pk, dec, intent, noDateTime, dateValid });
+  }
+
+  updateParseSummary();
+
+  setAnchorToNow($('#bucketSel').value || 'month');
+  renderChart();
+  renderEntries();
+}
+
+function fmtLocalDateTimeParts(d){
+  try {
+    const date = d.toLocaleDateString(undefined, { year:'numeric', month:'2-digit', day:'2-digit' });
+    const time = d.toLocaleTimeString(undefined, { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    return { date, time };
+  } catch {
+    return { date: String(d), time: '' };
+  }
+}
+
+function hexToRgba(hex, alpha){
+  const h = String(hex || '').trim();
+  const m = /^#?([0-9a-f]{6})$/i.exec(h);
+  if (!m) return `rgba(255,255,255,${alpha})`;
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function _cmp(a, b){
+  if (a === b) return 0;
+  return a > b ? 1 : -1;
+}
+
+function compareEntries(a, b){
+  const key = gSort?.key || 'ts';
+  const dir = (gSort?.dir === 1) ? 1 : -1;
+
+  if (key === 'ts') return dir * _cmp((a?.ts ?? 0) >>> 0, (b?.ts ?? 0) >>> 0);
+  if (key === 'pk') {
+    const c = dir * _cmp((a?.pk ?? 0) >>> 0, (b?.pk ?? 0) >>> 0);
+    if (c) return c;
+    const d = dir * _cmp((a?.dec ?? 0) >>> 0, (b?.dec ?? 0) >>> 0);
+    if (d) return d;
+  }
+  if (key === 'dec') {
+    const c = dir * _cmp((a?.dec ?? 0) >>> 0, (b?.dec ?? 0) >>> 0);
+    if (c) return c;
+  }
+  if (key === 'intent') {
+    const av = a?.intent ? 1 : 0;
+    const bv = b?.intent ? 1 : 0;
+    const c = dir * _cmp(av, bv);
+    if (c) return c;
+  }
+  // tie-breaker: newest first
+  return -1 * _cmp((a?.ts ?? 0) >>> 0, (b?.ts ?? 0) >>> 0);
+}
+
+function sortLabel(key, label){
+  if ((gSort?.key || 'ts') !== key) return label;
+  const arrow = (gSort?.dir === 1) ? ' ▲' : ' ▼';
+  return label + arrow;
+}
+
+function buildHistoryBytes(){
+  const rows = Array.isArray(gRows) ? gRows : [];
+  const ordered = [...rows].sort((a,b)=> (a.idx ?? 0) - (b.idx ?? 0));
+  const out = new Uint8Array(ordered.length * 5);
+  for (let i=0;i<ordered.length;i++){
+    const r = ordered[i];
+    const ts = (r.ts >>> 0);
+    const b0 = (
+      ((r.pk & 0x07) << 5) |
+      ((r.dec & 0x07) << 2) |
+      (r.noDateTime ? 0x02 : 0) |
+      (r.intent ? 0x01 : 0)
+    ) & 0xFF;
+    const o = i * 5;
+    out[o] = ts & 0xFF;
+    out[o+1] = (ts >> 8) & 0xFF;
+    out[o+2] = (ts >> 16) & 0xFF;
+    out[o+3] = (ts >> 24) & 0xFF;
+    out[o+4] = b0;
+  }
+  return out;
+}
+
+function toIsoDate(d){
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${dd}`;
+}
+function toIsoTime(d){
+  const hh = String(d.getHours()).padStart(2,'0');
+  const mm = String(d.getMinutes()).padStart(2,'0');
+  const ss = String(d.getSeconds()).padStart(2,'0');
+  return `${hh}:${mm}:${ss}`;
+}
+
+function ensureEditOptions(){
+  const pkSel = $('#editPk');
+  const decSel = $('#editDec');
+  if (!pkSel || !decSel) return;
+
+  if (!pkSel.options.length) {
+    for (let pk=0; pk<PK_NAME.length; pk++){
+      const opt = document.createElement('option');
+      opt.value = String(pk);
+      opt.textContent = PK_LABEL[pk] || PK_NAME[pk];
+      pkSel.appendChild(opt);
+    }
+  }
+  if (!decSel.options.length) {
+    for (let dec=0; dec<=5; dec++){
+      const opt = document.createElement('option');
+      opt.value = String(dec);
+      opt.textContent = dec === 0 ? 'Complete' : (PART_LABEL[dec] || String(dec));
+      decSel.appendChild(opt);
+    }
+  }
+}
+
+function openEdit(idx){
+  const rows = Array.isArray(gRows) ? gRows : [];
+  const r = rows.find(x => x.idx === idx);
+  if (!r) return;
+  ensureEditOptions();
+  gEditingIdx = idx;
+
+  // Give undated records a usable starting value. Saving the dialog repairs the
+  // timestamp and clears the no-date-time flag; cancelling preserves raw data.
+  const d = r.dateValid && r.date instanceof Date ? r.date : new Date();
+  $('#editDate').value = toIsoDate(d);
+  $('#editTime').value = toIsoTime(d);
+  $('#editPk').value = String(r.pk ?? 0);
+  $('#editDec').value = String(r.dec ?? 0);
+  $('#editIntent').checked = !!r.intent;
+
+  const dlg = $('#editDlg');
+  dlg?.showModal?.();
+}
+
+function applyEditFromDialog(){
+  if (gEditingIdx == null) return;
+  const rows = Array.isArray(gRows) ? gRows : [];
+  const r = rows.find(x => x.idx === gEditingIdx);
+  if (!r) return;
+
+  const dateStr = $('#editDate').value;
+  const timeStr = $('#editTime').value;
+  const pk = parseInt($('#editPk').value, 10);
+  const dec = parseInt($('#editDec').value, 10);
+  const intent = !!$('#editIntent').checked;
+
+  const dt = new Date(`${dateStr}T${timeStr}`);
+  const ts = Number.isFinite(dt.getTime()) ? Math.floor(dt.getTime() / 1000) >>> 0 : (r.ts >>> 0);
+
+  r.ts = ts;
+  r.date = new Date(ts * 1000);
+  r.noDateTime = false;
+  r.dateValid = isPlausibleHistoryEpoch(ts);
+  r.pk = (pk & 0x07) >>> 0;
+  r.dec = (dec & 0x07) >>> 0;
+  r.intent = intent;
+
+  setEdited(true);
+  updateParseSummary();
+  renderChart();
+  renderEntries();
+}
+
+async function downloadEditedHistory(){
+  const bytes = buildHistoryBytes();
+  const blob = new Blob([bytes], {type:'application/octet-stream'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'history.bin';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2500);
+}
+
+async function restoreEditedHistory(){
+  if (!gEdited) return;
+  if (!confirm('This will overwrite history.bin on the device with your edited entries. Continue?')) return;
+  const bytes = buildHistoryBytes();
+  await doRestoreFromBytes(bytes);
+  setEdited(false);
+}
+
+function renderEntries(){
+  const host = $('#entriesList');
+  const badge = $('#entriesCount');
+  if (!host) return;
+
+  const rows = Array.isArray(gRows) ? gRows : [];
+  const total = rows.length;
+  const MAX = 1500;
+  const sortedAll = [...rows].sort(compareEntries);
+  const view = total > MAX ? sortedAll.slice(0, MAX) : sortedAll;
+
+  if (badge) badge.textContent = total ? `${view.length}${total>MAX ? `/${total}` : ''} entries` : '–';
+  host.innerHTML = '';
+  if (!total) return;
+
+  const frag = document.createDocumentFragment();
+
+  const head = document.createElement('div');
+  head.className = 'entry entry-head';
+  head.innerHTML = `
+    <div class="dt"><button class="sortbtn" data-sort="ts">${sortLabel('ts', 'Date/Time')}</button></div>
+    <div class="main"><button class="sortbtn" data-sort="pk">${sortLabel('pk', 'Prayer')}</button></div>
+    <div class="part"><button class="sortbtn" data-sort="dec">${sortLabel('dec', 'Part')}</button></div>
+    <div class="intent-slot"><button class="sortbtn" data-sort="intent">${sortLabel('intent', 'Intent')}</button></div>
+    <div class="actions"><span class="muted">Actions</span></div>
+  `;
+  frag.appendChild(head);
+
+  for (const r of view){
+    const hasDate = !!r.dateValid && r.date instanceof Date;
+    const { date, time } = hasDate
+      ? fmtLocalDateTimeParts(r.date)
+      : { date: 'Date unavailable', time: r.noDateTime ? 'device time was not set' : 'invalid timestamp' };
+    const pkName = prayerLabel(r.pk);
+    const partLabel = PART_LABEL[r.dec] || String(r.dec);
+
+    const el = document.createElement('div');
+    el.className = 'entry';
+    const base = colorFor(r.pk ?? 0, r.dec ?? 0);
+    el.style.background = `linear-gradient(90deg, ${hexToRgba(base, 0.22)} 0%, rgba(0,0,0,0) 72%)`;
+    el.style.boxShadow = `inset 3px 0 0 ${hexToRgba(base, 0.9)}`;
+    const intentBadge = r.intent ? `<div class="badge pill intent-pill intent">Intention</div>` : '';
+    el.innerHTML = `
+      <div class="dt mono"><div>${date}</div><div class="meta">${time}</div></div>
+      <div class="main">
+        <div>${pkName}</div>
+        <div class="meta">${r.dec === 0 ? completionLabel(r.pk) : `Part ${partLabel}`}</div>
+      </div>
+      <div class="badge pill part">${partLabel}</div>
+      <div class="intent-slot">${intentBadge}</div>
+      <div class="actions">
+        <button class="btn-sm" data-edit="${r.idx}">Edit</button>
+        <button class="btn-sm danger" data-del="${r.idx}">Delete</button>
+      </div>
+    `;
+    frag.appendChild(el);
+  }
+
+  host.appendChild(frag);
+}
+
+function renderChart(){
+  const bucket = $('#bucketSel')?.value || 'month';
+  const {labels, datasets} = buildDatasetsFixed(bucket);
+
+  const ctx = document.getElementById('histChart')?.getContext('2d');
+  if (!ctx) return;
+
+  $('#periodLabel').textContent = periodText(bucket);
+
+  const options = {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{
+      x:{ type:'category', stacked:true, ticks:{ color:'#cfe4ff', autoSkip:false, maxRotation:45, minRotation:45 }, grid:{ color:'#1a2733' } },
+      y:{ stacked:true, beginAtZero:true, ticks:{ color:'#cfe4ff', precision:0 }, grid:{ color:'#1a2733' } }
+    },
+    animations:{ y:{ from:0, duration:700, easing:'easeOutCubic' } }
+  };
+
+  if (!histChart){
+    histChart = new Chart(ctx, { type:'bar', data:{ labels, datasets }, options });
+  } else {
+    histChart.data.labels = labels;
+    histChart.data.datasets = datasets;
+    histChart.update();
+  }
+}
+
+function makeLegendItem(color, label, hatched=false) {
+  const item = document.createElement('div');
+  item.className = 'legend-item';
+
+  const box = document.createElement('span');
+  box.className = 'legend-color';
+
+  // provide base color for CSS var
+  box.style.setProperty('--legend-base', color);
+
+  if (hatched) {
+    box.classList.add('hatched');
+    // IMPORTANT: don’t use the 'background' shorthand here
+    box.style.removeProperty('background');        // clears any inline shorthand
+    box.style.removeProperty('background-image');  // let CSS class provide it
+    box.style.backgroundColor = '';                // CSS uses --legend-base
+  } else {
+    box.classList.remove('hatched');
+    box.style.removeProperty('background-image');
+    box.style.backgroundColor = color;             // solid swatch
+  }
+
+  const txt = document.createElement('span');
+  txt.textContent = label;
+
+  item.appendChild(box);
+  item.appendChild(txt);
+  return item;
+}
+
+function renderLegend() {
+  const row1 = document.getElementById('legendRow1');
+  const row2 = document.getElementById('legendRow2');
+  if (!row1 || !row2) return;
+
+  row1.innerHTML = '';
+  row2.innerHTML = '';
+
+  // Top row: mystery sets + “Intention (hatched)”
+  const top = [
+    makeLegendItem('#808080', 'None'),
+    makeLegendItem('#3399ff', 'Joyful'),
+    makeLegendItem('#ff6666', 'Sorrowful'),
+    makeLegendItem('#00cc00', 'Glorious'),
+    makeLegendItem('#ffcc00', 'Luminous'),
+    makeLegendItem('#8B4513', 'Divine Mercy'),
+    makeLegendItem('#ffffff', 'Chaplet of Peace'),
+    makeLegendItem('#b266ff', 'Other'),
+    makeLegendItem('#eeeeee', 'Intention', true), // hatched sample
+  ];
+
+  // Bottom row: normal rosary parts I–V (shades)
+  const bottom = [
+    makeLegendItem('#9e9e9e', 'I'),
+    makeLegendItem('#8f8f8f', 'II'),
+    makeLegendItem('#808080', 'III'),
+    makeLegendItem('#717171', 'IV'),
+    makeLegendItem('#626262', 'V'),
+  ];
+
+  top.forEach(el => row1.appendChild(el));
+  bottom.forEach(el => row2.appendChild(el));
+}
+
+/*** Wire UI ***/
+$('#btnConnect').addEventListener('click', async ()=>{
+  try { await connect(); } catch(e){ console.error(e); }
+});
+$('#btnList').addEventListener('click', ()=> doList());
+$('#btnOpen').addEventListener('click', ()=> openAndRead());
+$('#btnDownload').addEventListener('click', ()=> downloadRawFile());
+$('#btnDeleteLog').addEventListener('click', deleteLog);
+$('#btnCreateNew').addEventListener('click', createNewLog);
+
+$('#bucketSel').addEventListener('change', ()=>{
+  setAnchorToNow($('#bucketSel').value);
+  renderChart();
+});
+$('#btnPrev').addEventListener('click', ()=>{
+  const mode = $('#bucketSel').value || 'month';
+  shiftAnchor(mode, -1);
+  renderChart();
+});
+$('#btnNext').addEventListener('click', ()=>{
+  const mode = $('#bucketSel').value || 'month';
+  shiftAnchor(mode, +1);
+  renderChart();
+});
+
+// Restore
+$('#btnRestore').addEventListener('click', async ()=>{
+  const f = $('#restoreInput').files?.[0];
+  if (!f) { alert('Pick a history.bin file first.'); return; }
+  if (!confirm('This will overwrite the current history on the device. Continue?')) return;
+  try {
+    await doRestoreFromFile(f);
+  } catch(e) {
+    console.error(e);
+    alert('Restore failed: ' + e.message);
+    resetUploadProgress();
+  }
+});
+
+// Entries editing
+$('#entriesList').addEventListener('click', (e)=>{
+  const sortBtn = e.target?.closest?.('button[data-sort]');
+  if (sortBtn) {
+    const key = sortBtn.getAttribute('data-sort') || 'ts';
+    if (gSort.key === key) gSort.dir = (gSort.dir === 1) ? -1 : 1;
+    else { gSort.key = key; gSort.dir = -1; }
+    renderEntries();
+    return;
+  }
+  const editBtn = e.target?.closest?.('button[data-edit]');
+  if (editBtn) {
+    const idx = parseInt(editBtn.getAttribute('data-edit') || 'NaN', 10);
+    if (!Number.isFinite(idx)) return;
+    openEdit(idx);
+    return;
+  }
+  const delBtn = e.target?.closest?.('button[data-del]');
+  if (delBtn) {
+    const idx = parseInt(delBtn.getAttribute('data-del') || 'NaN', 10);
+    if (!Number.isFinite(idx)) return;
+    deleteEntry(idx);
+  }
+});
+$('#btnDownloadEdited').addEventListener('click', ()=> downloadEditedHistory());
+$('#btnRestoreEdited').addEventListener('click', async ()=>{
+  try { await restoreEditedHistory(); }
+  catch(e){ console.error(e); alert('Restore edited failed: ' + e.message); resetUploadProgress(); }
+});
+$('#editDlg').addEventListener('close', ()=>{
+  const dlg = $('#editDlg');
+  if (dlg?.returnValue === 'save') applyEditFromDialog();
+  gEditingIdx = null;
+});
+
+/*** Defaults ***/
+function bootDefaults(){
+  resetList();
+  gRows = [];
+  $('#entriesList') && ($('#entriesList').innerHTML = '');
+  $('#entriesCount') && ($('#entriesCount').textContent = '–');
+  setEdited(false);
+}
+bootDefaults();
+document.addEventListener("DOMContentLoaded", () => {
+  renderLegend(); // always visible legend
+});
+</script>
+</body>
+</html>
