@@ -176,7 +176,7 @@
     <button id="btnOpen" disabled>Refresh</button>
     <button id="btnDisconnect" disabled>Disconnect</button>
   </div>
-  <div class="header-controls"><button id="sr-mode" type="button" hidden aria-label="Theme"></button></div>
+  <div class="header-controls"><select id="language" aria-label="Language"><option value="en">EN</option><option value="de">DE</option><option value="pl">PL</option><option value="es">ES</option><option value="fr">FR</option><option value="pt">PT</option></select><button id="sr-mode" type="button" hidden aria-label="Theme"></button></div>
   <div id="globalProg" hidden><div class="bar"></div></div>
 </header>
 <div class="wrap">
@@ -259,7 +259,7 @@
       </div>
     </div>
     <div class="sep"></div>
-    <div class="muted" style="margin-bottom:6px;">Entries use local time. Charts use device time (CET/CEST).</div>
+    <div id="entryHint" class="muted" style="margin-bottom:6px;">Entries use local time. Charts use device time (CET/CEST).</div>
     <div id="entriesList" class="scroll" style="max-height:360px;"></div>
   </section>
   </main>
@@ -295,6 +295,7 @@
 
 <script>
 /*** UUIDs (History FS service – separate from wallpaper FS) ***/
+let tr = key => key;
 const FS_SVC_UUID   = "12345678-1234-5678-1234-56789abcf100";
 const FS_CTRL_UUID  = "12345678-1234-5678-1234-56789abcf101";
 const FS_INFO_UUID  = "12345678-1234-5678-1234-56789abcf102";
@@ -381,9 +382,9 @@ async function run(action){
 }
 
 function clearDevice(){
-  pending?.reject(new Error('Device disconnected.'));
+  pending?.reject(new Error(tr('Device disconnected.')));
   chCtrl = chInfo = chData = chStat = service = server = null;
-  $('#devName').textContent = 'Not connected';
+  $('#devName').textContent = tr('Not connected');
   $('#mtu').textContent = '';
   resetProgress();
   resetUploadProgress();
@@ -394,7 +395,7 @@ async function authorize(gatt){
   const status = await ota.getCharacteristic('12345678-1234-5678-1234-56789abcdef2');
   const ctrl = await ota.getCharacteristic('b8a7a0e2-1a5d-4c1e-9d93-2c9e2b9e10ff');
   await status.startNotifications();
-  $('#mtu').textContent = ' · Confirm on device';
+  $('#mtu').textContent = ' · '+tr('Confirm on device');
   let listener, timer;
   try {
     const consent = new Promise((resolve,reject) => {
@@ -404,10 +405,10 @@ async function authorize(gatt){
         if (!value.byteLength) return;
         const code = value.getUint8(0);
         if (code === 0xa1) resolve();
-        if (code === 0xa0) reject(new Error('Access denied on device.'));
+        if (code === 0xa0) reject(new Error(tr('Access denied on device.')));
       };
       status.addEventListener('characteristicvaluechanged',listener);
-      timer = setTimeout(()=>reject(new Error('Device confirmation timed out.')),25000);
+      timer = setTimeout(()=>reject(new Error(tr('Device confirmation timed out.'))),25000);
     });
     await Promise.all([consent,ctrl.writeValue(new Uint8Array([0x41]))]);
   } finally {
@@ -418,7 +419,7 @@ async function authorize(gatt){
 }
 
 async function connect() {
-  if (!navigator.bluetooth) throw new Error('Web Bluetooth unavailable. Open a local history.bin or use a compatible browser.');
+  if (!navigator.bluetooth) throw new Error(tr('Web Bluetooth unavailable. Open a local history.bin or use a compatible browser.'));
   const dev = await navigator.bluetooth.requestDevice({
     filters:[{services:[OTA]},{services:[FS_SVC_UUID]}],
     optionalServices:[OTA,FS_SVC_UUID]
@@ -491,10 +492,10 @@ function showProgress() {
       ? Math.min(100, Math.floor((downloadSoFar * 100) / downloadTotal))
       : 100;
     el.textContent = downloadTotal > 0
-      ? `Downloading ${downloadSoFar}/${downloadTotal} B (${pct}%)`
-      : 'Downloading 0/0 B (100%)';
+      ? `${tr('Downloading')} ${downloadSoFar}/${downloadTotal} B (${pct}%)`
+      : tr('Downloading')+' 0/0 B (100%)';
   } else {
-    el.textContent = `Downloading ${downloadSoFar} B`;
+    el.textContent = `${tr('Downloading')} ${downloadSoFar} B`;
   }
 }
 function resetProgress(){
@@ -545,7 +546,7 @@ function onStat(e){
   if (pending?.resolve) {
     if (pending.expected === code) pending.resolve(aux);
     else if (code === 0xc3 || code >= 0xe0)
-      pending.reject(new Error('Device rejected transfer (0x'+code.toString(16)+').'));
+      pending.reject(new Error(tr('Transfer failed')+' (0x'+code.toString(16)+').'));
     return;
   }
   switch (code) {
@@ -569,7 +570,7 @@ function onStat(e){
     case 0x00: break;
     default:
       if (code >= 0xE0) {
-        $('#fsInfo').textContent = `History transfer failed (status 0x${code.toString(16).toUpperCase()}).`;
+        $('#fsInfo').textContent = `${tr('Transfer failed')} (0x${code.toString(16).toUpperCase()}).`;
         window.__lastBlob = null;
         resetProgress();
       }
@@ -623,7 +624,7 @@ async function openAndRead(name = 'history.bin'){
     await new Promise(r => setTimeout(r, 10));
   }
   if (!downloadSizeKnown) {
-    $('#fsInfo').textContent = 'History download rejected: the device did not report a file size.';
+    $('#fsInfo').textContent = tr('History download rejected');
     try { await chCtrl.writeValue(new Uint8Array([OPC.SEND_CLOSE])); } catch {}
     resetProgress();
     return;
@@ -698,7 +699,7 @@ function finalizeDownload(){
   if (!exactSize || !validRecordSize) {
     const expected = downloadSizeKnown ? downloadTotal : 'unknown';
     $('#fsInfo').textContent =
-      `History download rejected: received ${bytes.length} B, expected ${expected} B. Retry the download.`;
+      `${tr('History download rejected')} · ${bytes.length} / ${expected} B`;
     window.__lastBlob = null;
     return false;
   }
@@ -706,12 +707,12 @@ function finalizeDownload(){
   const blob = new Blob([bytes], {type:'application/octet-stream'});
   parseHistory(bytes);
   window.__lastBlob = { name: 'history.bin', blob };
-  $('#fsInfo').textContent = `Received and verified ${bytes.length} B.`;
+  $('#fsInfo').textContent = `${tr('Received and verified')} ${bytes.length} B.`;
   return true;
 }
 
 function downloadRawFile(){
-  if (!window.__lastBlob || !window.__lastBlob.blob) { alert('No data yet. Open a local file or refresh the device first.'); return; }
+  if (!window.__lastBlob || !window.__lastBlob.blob) { alert(tr('No data yet. Open a local file or refresh the device first.')); return; }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(window.__lastBlob.blob);
   a.download = 'history.bin';
@@ -721,13 +722,13 @@ function downloadRawFile(){
 
 /*** Delete / Create ***/
 async function deleteLog(){
-  if (!confirm('Delete history.bin (truncate)?')) return;
+  if (!confirm(tr('Delete history.bin (truncate)?'))) return;
   await sendChecked(Uint8Array.of(OPC.DELETE_LOG),0);
   await new Promise(r=>setTimeout(r,150));
   await doList();
 }
 async function createNewLog(){
-  if (!confirm('Create new empty history.bin?')) return;
+  if (!confirm(tr('Create new empty history.bin?'))) return;
   await sendChecked(Uint8Array.of(OPC.CREATE_NEW),0);
   await new Promise(r=>setTimeout(r,150));
   await doList();
@@ -751,7 +752,7 @@ function showUploadProgress(){
   if (!uploading) { el.style.display='none'; return; }
   el.style.display='inline-block';
   const pct = upTotal ? Math.min(100, Math.floor((upSent * 100) / upTotal)) : 0;
-  el.textContent = `Uploading ${upSent}/${upTotal} B (${pct}%)`;
+  el.textContent = `${tr('Uploading')} ${upSent}/${upTotal} B (${pct}%)`;
 }
 function resetUploadProgress(){
   $('#globalProg').hidden = true;
@@ -760,8 +761,8 @@ function resetUploadProgress(){
 }
 
 async function doRestoreFromFile(f){
-  if (!f) { alert('Pick a history.bin file first.'); return; }
-  if (!chCtrl) { alert('Not connected.'); return; }
+  if (!f) { alert(tr('Choose a complete history.bin file.')); return; }
+  if (!chCtrl) { alert(tr('Not connected')); return; }
 
   const bytes = new Uint8Array(await f.arrayBuffer());
   await doRestoreFromBytes(bytes);
@@ -770,12 +771,12 @@ async function doRestoreFromFile(f){
 // The firmware truncates on BEGIN and appends on DATA. Never replay a packet
 // after an ambiguous failure. Subscribe before writing so fast ACKs are seen.
 async function sendChecked(packet, expected) {
-  if (pending) throw new Error('Another transfer is in progress.');
+  if (pending) throw new Error(tr('Another transfer is in progress.'));
   let timer;
   try {
     const ack = new Promise((resolve,reject) => {
       pending = {expected,resolve,reject};
-      timer = setTimeout(()=>reject(new Error('History transfer timed out.')),10000);
+      timer = setTimeout(()=>reject(new Error(tr('History transfer timed out.'))),10000);
     });
     const [size] = await Promise.all([ack,chCtrl.writeValue(packet)]);
     return size;
@@ -786,10 +787,10 @@ async function sendChecked(packet, expected) {
 }
 async function doRestoreFromBytes(bytes){
   if (!bytes?.length || bytes.length % 5 || bytes.length > 0xffffffff)
-    throw new Error('Expected complete five-byte history records.');
-  if (!chCtrl || uploading || downloadActive) throw new Error('Device is not ready.');
+    throw new Error(tr('Expected complete five-byte history records.'));
+  if (!chCtrl || uploading || downloadActive) throw new Error(tr('Device is not ready.'));
   const chunk = Math.min(160,(chCtrl.maxValueLength || 20)-5);
-  if (chunk <= 0) throw new Error('BLE packet size too small.');
+  if (chunk <= 0) throw new Error(tr('BLE packet size too small.'));
   uploading = true;
   upTotal = bytes.length;
   upSent = 0;
@@ -810,8 +811,8 @@ async function doRestoreFromBytes(bytes){
       showUploadProgress();
     }
     const size = await sendChecked(Uint8Array.of(OPC.RESTORE_DONE),0x00);
-    if (size !== bytes.length) throw new Error('Device reported an incorrect history size.');
-    $('#fsInfo').textContent = 'Device confirmed '+size+' B.';
+    if (size !== bytes.length) throw new Error(tr('Device reported an incorrect history size.'));
+    $('#fsInfo').textContent = tr('Device confirmed')+' '+size+' B.';
   } finally { resetUploadProgress(); }
 }
 
@@ -838,13 +839,13 @@ function isPlausibleHistoryEpoch(ts){
 }
 
 function completionLabel(pk){
-  if (pk === 6) return 'Chaplet of Peace complete';
-  if (pk === 5) return 'Divine Mercy Chaplet complete';
-  return 'Chaplet complete';
+  if (pk === 6) return prayerLabel(6)+' · '+tr('Complete');
+  if (pk === 5) return prayerLabel(5)+' · '+tr('Complete');
+  return tr('Complete');
 }
 
 function prayerLabel(pk){
-  return PK_LABEL[pk] || PK_NAME[pk] || ('PK' + pk);
+  return tr(PK_LABEL[pk]) || PK_NAME[pk] || ('PK' + pk);
 }
 
 function mixHex(a, b, t){
@@ -895,7 +896,7 @@ function updateEditedUi(){
   if (up) {
     up.style.display = show ? 'inline-block' : 'none';
     up.disabled = !connected;
-    up.title = connected ? '' : 'Connect to upload edited entries';
+    up.title = connected ? '' : tr('Connect to upload edited entries');
   }
 }
 
@@ -913,12 +914,12 @@ function deleteEntry(idx){
   const hasDate = !!r?.dateValid && r?.date instanceof Date;
   const { date, time } = hasDate
     ? fmtLocalDateTimeParts(r.date)
-    : { date: 'Date unavailable', time: '' };
+    : { date: tr('Date unavailable'), time: '' };
   const pkName = prayerLabel(r?.pk ?? '?');
   const partLabel = PART_LABEL[r?.dec] || String(r?.dec ?? '?');
-  const intentTxt = r?.intent ? ' (Intention)' : '';
+  const intentTxt = r?.intent ? ' ('+tr('Intention')+')' : '';
 
-  if (!confirm(`Delete this entry?\n\n${date} ${time}\n${pkName} — ${r?.dec === 0 ? completionLabel(r?.pk) : `Part ${partLabel}`}${intentTxt}`)) return;
+  if (!confirm(`${tr('Delete this entry?')}\n\n${date} ${time}\n${pkName} — ${r?.dec === 0 ? completionLabel(r?.pk) : `${tr('Part')} ${partLabel}`}${intentTxt}`)) return;
 
   if (gEditingIdx === idx) {
     try { $('#editDlg')?.close?.(); } catch {}
@@ -954,13 +955,15 @@ function startOfFirmwareWeekUTC(d){
 function startOfMonthUTC(d){ return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); }
 function startOfYearUTC(d){  return new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); }
 
-const MONTH_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const WEEK_DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function localizedLabels(unit,length) {
+  const fmt = new Intl.DateTimeFormat(document.documentElement?.lang || 'en',{[unit]:'short',timeZone:'UTC'});
+  return Array.from({length},(_,i)=>fmt.format(new Date(Date.UTC(2023,unit==='month'?i:0,unit==='weekday'?i+1:1))));
+}
 function fixedLabels(mode){
   if (mode==='day')   return Array.from({length:12}, (_,h)=>String(h*2).padStart(2,'0'));
-  if (mode==='week')  return WEEK_DOW.slice();
+  if (mode==='week')  return localizedLabels('weekday',7);
   if (mode==='month') return Array.from({length:new Date(getPeriodBounds(mode).end-1).getUTCDate()}, (_,d)=>String(d+1));
-  if (mode==='year')  return MONTH_SHORT.slice();
+  if (mode==='year')  return localizedLabels('month',12);
   return [];
 }
 
@@ -1016,11 +1019,11 @@ function periodText(mode){
     const {start:s, end:e} = getPeriodBounds('week');
     const sTxt = fmtYMD(s);
     const eTxt = fmtYMD(new Date(e.getTime() - 1));
-    return `Week: ${sTxt} – ${eTxt}`;
+    return `${tr('Week')} ${sTxt} – ${eTxt}`;
   }
   if (mode==='month'){
     const y = periodAnchor.getUTCFullYear();
-    const m = MONTH_SHORT[periodAnchor.getUTCMonth()];
+    const m = localizedLabels('month',12)[periodAnchor.getUTCMonth()];
     return `${m} ${y}`;
   }
   if (mode==='year'){ return String(periodAnchor.getUTCFullYear()); }
@@ -1119,7 +1122,7 @@ function buildDatasetsFixed(mode){
         meta: { pk, part, isIntent:false, baseColor: base }
       });
       datasets.push({
-        label: `${label} (intent)`,
+        label: `${label} (${tr('Intent')})`,
         data: intent,
         backgroundColor: stripe,
         borderColor: isPeace ? shades.peaceBorder : 'transparent',
@@ -1153,7 +1156,10 @@ function updateParseSummary(){
   }
 
   $('#parseSummary').textContent =
-    `${gRows.length} record(s) — decades:${decades} chaplets:${chaplets} peace:${peaceChaplets} intentions:${intentions} undated:${undated}`;
+    [
+      ['Entries',gRows.length],['Decades',decades],['Chaplets',chaplets],
+      ['Chaplet of Peace',peaceChaplets],['Intention',intentions],['Undated',undated],
+    ].map(([label,count])=>tr(label)+' '+count).join(' · ');
 }
 
 function parseHistory(bytes){
@@ -1195,8 +1201,8 @@ function parseHistory(bytes){
 
 function fmtLocalDateTimeParts(d){
   try {
-    const date = d.toLocaleDateString(undefined, { year:'numeric', month:'2-digit', day:'2-digit' });
-    const time = d.toLocaleTimeString(undefined, { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    const date = d.toLocaleDateString(document.documentElement?.lang, { year:'numeric', month:'2-digit', day:'2-digit' });
+    const time = d.toLocaleTimeString(document.documentElement?.lang, { hour:'2-digit', minute:'2-digit', second:'2-digit' });
     return { date, time };
   } catch {
     return { date: String(d), time: '' };
@@ -1245,6 +1251,7 @@ function compareEntries(a, b){
 }
 
 function sortLabel(key, label){
+  label = tr(label);
   if ((gSort?.key || 'ts') !== key) return label;
   const arrow = (gSort?.dir === 1) ? ' ▲' : ' ▼';
   return label + arrow;
@@ -1295,15 +1302,16 @@ function ensureEditOptions(){
     for (let pk=0; pk<PK_NAME.length; pk++){
       const opt = document.createElement('option');
       opt.value = String(pk);
-      opt.textContent = PK_LABEL[pk] || PK_NAME[pk];
+      opt.textContent = prayerLabel(pk);
       pkSel.appendChild(opt);
     }
   }
   if (!decSel.options.length) {
-    for (let dec=0; dec<=5; dec++){
+    for (let dec=0; dec<=7; dec++){
       const opt = document.createElement('option');
       opt.value = String(dec);
-      opt.textContent = dec === 0 ? 'Complete' : (PART_LABEL[dec] || String(dec));
+      opt.hidden = dec > 5;
+      opt.textContent = dec === 0 ? tr('Complete') : (PART_LABEL[dec] || String(dec));
       decSel.appendChild(opt);
     }
   }
@@ -1346,7 +1354,7 @@ function applyEditFromDialog(){
   const ts = Number.isFinite(dt.getTime()) ? Math.floor(dt.getTime() / 1000) >>> 0 : (r.ts >>> 0);
 
   if (!isPlausibleHistoryEpoch(Math.floor(dt.getTime()/1000))) {
-    alert('Choose a valid date between 2020 and 2099.');
+    alert(tr('Choose a valid date between 2020 and 2099.'));
     return;
   }
   r.ts = ts;
@@ -1375,7 +1383,7 @@ async function downloadEditedHistory(){
 
 async function restoreEditedHistory(){
   if (!gEdited) return;
-  if (!confirm('This will overwrite history.bin on the device with your edited entries. Continue?')) return;
+  if (!confirm(tr('Overwrite device history? Keep a backup first.'))) return;
   const bytes = buildHistoryBytes();
   await doRestoreFromBytes(bytes);
   setEdited(false);
@@ -1392,7 +1400,7 @@ function renderEntries(){
   const sortedAll = [...rows].sort(compareEntries);
   const view = total > MAX ? sortedAll.slice(0, MAX) : sortedAll;
 
-  if (badge) badge.textContent = total ? `${view.length}${total>MAX ? `/${total}` : ''} entries` : '–';
+  if (badge) badge.textContent = total ? `${view.length}${total>MAX ? `/${total}` : ''} ${tr('Entries')}` : '–';
   host.innerHTML = '';
   if (!total) return;
 
@@ -1405,7 +1413,7 @@ function renderEntries(){
     <div class="main"><button class="sortbtn" data-sort="pk">${sortLabel('pk', 'Prayer')}</button></div>
     <div class="part"><button class="sortbtn" data-sort="dec">${sortLabel('dec', 'Part')}</button></div>
     <div class="intent-slot"><button class="sortbtn" data-sort="intent">${sortLabel('intent', 'Intent')}</button></div>
-    <div class="actions"><span class="muted">Actions</span></div>
+    <div class="actions"><span class="muted">${tr('Actions')}</span></div>
   `;
   frag.appendChild(head);
 
@@ -1413,7 +1421,7 @@ function renderEntries(){
     const hasDate = !!r.dateValid && r.date instanceof Date;
     const { date, time } = hasDate
       ? fmtLocalDateTimeParts(r.date)
-      : { date: 'Date unavailable', time: r.noDateTime ? 'device time was not set' : 'invalid timestamp' };
+      : { date: tr('Date unavailable'), time: r.noDateTime ? tr('device time was not set') : tr('invalid timestamp') };
     const pkName = prayerLabel(r.pk);
     const partLabel = PART_LABEL[r.dec] || String(r.dec);
 
@@ -1422,18 +1430,18 @@ function renderEntries(){
     const base = colorFor(r.pk ?? 0, r.dec ?? 0);
     el.style.background = `linear-gradient(90deg, ${hexToRgba(base, 0.22)} 0%, rgba(0,0,0,0) 72%)`;
     el.style.boxShadow = `inset 3px 0 0 ${hexToRgba(base, 0.9)}`;
-    const intentBadge = r.intent ? `<div class="badge pill intent-pill intent">Intention</div>` : '';
+    const intentBadge = r.intent ? `<div class="badge pill intent-pill intent">${tr('Intention')}</div>` : '';
     el.innerHTML = `
       <div class="dt mono"><div>${date}</div><div class="meta">${time}</div></div>
       <div class="main">
         <div>${pkName}</div>
-        <div class="meta">${r.dec === 0 ? completionLabel(r.pk) : `Part ${partLabel}`}</div>
+        <div class="meta">${r.dec === 0 ? completionLabel(r.pk) : `${tr('Part')} ${partLabel}`}</div>
       </div>
       <div class="badge pill part">${partLabel}</div>
       <div class="intent-slot">${intentBadge}</div>
       <div class="actions">
-        <button class="btn-sm" data-edit="${r.idx}">Edit</button>
-        <button class="btn-sm danger" data-del="${r.idx}">Delete</button>
+        <button class="btn-sm" data-edit="${r.idx}">${tr('Edit')}</button>
+        <button class="btn-sm danger" data-del="${r.idx}">${tr('Delete')}</button>
       </div>
     `;
     frag.appendChild(el);
@@ -1512,15 +1520,15 @@ function renderLegend() {
 
   // Top row: mystery sets + “Intention (hatched)”
   const top = [
-    makeLegendItem('#808080', 'None'),
-    makeLegendItem('#3399ff', 'Joyful'),
-    makeLegendItem('#ff6666', 'Sorrowful'),
-    makeLegendItem('#00cc00', 'Glorious'),
-    makeLegendItem('#ffcc00', 'Luminous'),
-    makeLegendItem('#8B4513', 'Divine Mercy'),
-    makeLegendItem('#ffffff', 'Chaplet of Peace'),
-    makeLegendItem('#b266ff', 'Other'),
-    makeLegendItem('#eeeeee', 'Intention', true), // hatched sample
+    makeLegendItem('#808080', tr('None')),
+    makeLegendItem('#3399ff', tr('Joyful')),
+    makeLegendItem('#ff6666', tr('Sorrowful')),
+    makeLegendItem('#00cc00', tr('Glorious')),
+    makeLegendItem('#ffcc00', tr('Luminous')),
+    makeLegendItem('#8B4513', tr('Divine Mercy')),
+    makeLegendItem('#ffffff', tr('Chaplet of Peace')),
+    makeLegendItem('#b266ff', tr('Other')),
+    makeLegendItem('#eeeeee', tr('Intention'), true), // hatched sample
   ];
 
   // Bottom row: normal rosary parts I–V (shades)
@@ -1536,20 +1544,34 @@ function renderLegend() {
   bottom.forEach(el => row2.appendChild(el));
 }
 
+
+document.addEventListener('history-language', event => {
+  tr = event.detail;
+  if (!server) $('#devName').textContent = tr('Not connected');
+  $('#editPk').replaceChildren();
+  $('#editDec').replaceChildren();
+  renderLegend();
+  if (histChart) {
+    renderChart();
+    renderEntries();
+    updateParseSummary();
+  }
+});
+
 /*** Wire UI ***/
 document.addEventListener('sr-theme',()=>{ if (histChart) renderChart(); });
 $('#btnConnect').addEventListener('click',()=>run(connect));
 $('#btnDisconnect').addEventListener('click',()=>server?.disconnect());
 $('#btnClock').addEventListener('click',()=>run(setRtcNow));
 $('#btnList').addEventListener('click',()=>run(doList));
-const canReplace = () => !gEdited || confirm('Discard local changes?');
+const canReplace = () => !gEdited || confirm(tr('Discard local changes?'));
 $('#btnOpen').addEventListener('click',()=>run(async()=>{ if (canReplace()) await openAndRead(); }));
 $('#btnDownload').addEventListener('click',downloadRawFile);
 $('#btnDeleteLog').addEventListener('click',()=>run(deleteLog));
 $('#btnCreateNew').addEventListener('click',()=>run(createNewLog));
 $('#btnLocal').addEventListener('click',()=>run(async()=>{
   const file = $('#restoreInput').files?.[0];
-  if (!file || file.size % 5) throw new Error('Choose a complete history.bin file.');
+  if (!file || file.size % 5) throw new Error(tr('Choose a complete history.bin file.'));
   if (!canReplace()) return;
   parseHistory(new Uint8Array(await file.arrayBuffer()));
   window.__lastBlob = {name:'history.bin',blob:file};
@@ -1575,8 +1597,8 @@ $('#btnNext').addEventListener('click', ()=>{
 // Restore
 $('#btnRestore').addEventListener('click', async ()=>{
   const f = $('#restoreInput').files?.[0];
-  if (!f) { alert('Pick a history.bin file first.'); return; }
-  if (!confirm('This will overwrite the current history on the device. Continue?')) return;
+  if (!f) { alert(tr('Choose a complete history.bin file.')); return; }
+  if (!confirm(tr('Overwrite device history? Keep a backup first.'))) return;
   try {
     await run(()=>doRestoreFromFile(f));
   } catch(e) {

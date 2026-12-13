@@ -4,6 +4,8 @@ Standalone Web Bluetooth tool for downloading, inspecting, editing, charting, an
 
 [Open History Editor](https://drlechk.github.io/smartrosary-history-editor/) · [GitHub](https://github.com/drlechk/smartrosary-history-editor)
 
+Select English, German, Polish, French, Spanish or Portuguese in the header. The editor uses the landing page language preference (`sr_lang`) when available.
+
 Open a local `history.bin` without Bluetooth, or connect and confirm access on the device. Clock sync is optional. The day chart uses twelve two-hour intervals in CET/CEST. Weeks begin on Sunday.
 
 **Keep a raw backup before uploading.** Firmware truncates the file at the start of a restore. The editor checks record boundaries, waits for each CRC-protected packet to be accepted and compares the stored byte count. If interrupted, reconnect and restore your backup.

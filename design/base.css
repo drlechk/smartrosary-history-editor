@@ -196,3 +196,16 @@ html[data-site] body header .sr-burger, html[data-site] .sr-jump { display:none;
   }
   html[data-site] body header nav.sr-menu a:is([aria-current],:hover,:focus) { color:var(--sr-blue); background:var(--sr-soft); }
 }
+
+html[data-site] .sr-bar .header-controls {display:flex; align-items:center;}
+html[data-site] .card .entry {overflow-wrap:anywhere;}
+html[data-site] .card .entry .actions { justify-content:flex-end; }
+@media(max-width:700px) {
+  html[data-site] .entry { grid-template-columns:minmax(0,1fr) auto auto; grid-template-areas:"dt part intent" "main main main" "actions actions actions"; }
+  html[data-site] .entry .actions { width:100%; }
+}
+html[data-site] .card #histChart { max-width:100%; }
+html[data-site] .card .legend-item { white-space:normal; overflow-wrap:anywhere; }
+html[data-site] .card .sep { background:var(--sr-line); }
+html[data-site] .card #filesTitle { overflow-wrap:anywhere; font-size:clamp(21px,6.6vw,29px); }
+html[data-site] .card .row button { white-space:normal; }
