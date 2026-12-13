@@ -95,7 +95,6 @@ html[data-site] main.grid { display:grid; grid-template-columns:minmax(320px,2fr
 .grid>section:last-child { grid-column:1/-1; }
 html[data-site] .grid .card { min-width:0; padding:20px; }
 html[data-site] .card h2 { font:normal 29px/1.2 Georgia,serif; margin:0 0 12px; }
-html[data-site] .card #filesTitle { background:var(--sr-sky) center/cover; padding:20px 14px; border-radius:12px; }
 html[data-site] .card :is(.entry-head,.entry .dt,.entry .meta,.sortbtn,.legend-item,#fileList) { color:var(--sr-ink); }
 html[data-site] :is(dialog,.entry-head,.scroll) { color:var(--sr-ink); background:var(--sr-card); border-color:var(--sr-line); }
 html[data-site] dialog { width:min(440px,93vw); box-sizing:border-box; }
@@ -204,7 +203,6 @@ html[data-site] .card .entry .actions { justify-content:flex-end; }
 html[data-site] .card #histChart { max-width:100%; }
 html[data-site] .card .legend-item { white-space:normal; overflow-wrap:anywhere; }
 html[data-site] .card .sep { background:var(--sr-line); }
-html[data-site] .card #filesTitle { overflow-wrap:anywhere; font-size:clamp(21px,6.6vw,29px); }
 html[data-site] .card .row button { white-space:normal; }
 
 html[data-site] .entry-head { align-items:center; font-size:13px; font-weight:700; }
@@ -316,3 +314,14 @@ html[data-site] .sr-messages {
 .sr-status-line svg {flex:none; margin-top:1px; color:var(--sr-blue)}
 .sr-status-line > div {min-width:0}
 html[data-site] .sr-status-line [role=status] {white-space:pre-wrap; font:inherit; margin:0; color:inherit}
+
+html[data-site] main #historyHeading {
+  grid-column:1/-1; margin:0; padding:clamp(18px,3vw,34px);
+  display:flex; align-items:center; min-height:114px; box-sizing:border-box;
+  background:var(--sr-sky) center/cover; border-radius:18px; border:1px solid var(--sr-line);
+  color:var(--sr-ink); font:normal clamp(27px,4vw,36px)/1.1 Baskerville,Georgia,serif;
+  letter-spacing:-.025em; overflow-wrap:anywhere;
+}
+html[data-site] main.grid .card h2 {font:780 20px/1.3 Manrope,system-ui,sans-serif;overflow-wrap:anywhere}
+
+.sr-messages .sr-browser-hint {margin:8px 0 0; color:var(--sr-muted); font:500 14px/1.5 Manrope,system-ui,sans-serif}

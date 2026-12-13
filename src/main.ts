@@ -1,3 +1,4 @@
+import './browser-hint';
 import './language-links';
 import { enableTheme } from './theme';
 import { headerMenu, labelActions } from './mobile-menu';
@@ -115,7 +116,7 @@ function languagePicker() {
     root.lang = lang;
     for (const [node,original] of labels) node.data = translate(original);
     document.title = 'Smart Rosary · ' + translate('History Editor');
-    document.getElementById('titleTxt')!.textContent = translate('History Editor');
+    for (const id of ['titleTxt','historyHeading']) document.getElementById(id)!.textContent = translate('History Editor');
     selector?.setAttribute('aria-label',translate('Language'));
     document.dispatchEvent(new CustomEvent('history-language',{detail:translate}));
   }
