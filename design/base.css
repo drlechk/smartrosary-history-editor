@@ -325,3 +325,9 @@ html[data-site] main #historyHeading {
 html[data-site] main.grid .card h2 {font:780 20px/1.3 Manrope,system-ui,sans-serif;overflow-wrap:anywhere}
 
 .sr-messages .sr-browser-hint {margin:8px 0 0; color:var(--sr-muted); font:500 14px/1.5 Manrope,system-ui,sans-serif}
+
+@media(max-width:930px) {
+  html[data-site] body .wrap {padding-top:24px}
+  /* Menu links target headings inside padded cards. */
+  html[data-site] main .card h2[id] {scroll-margin-top:16px}
+}
