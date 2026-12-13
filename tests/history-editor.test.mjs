@@ -18,6 +18,7 @@ function loadEditor() {
       contains() { return false; },
       toggle() {},
     },
+    dataset: {},
     options: [],
     value: key.includes('bucketSel') ? 'day' : '',
     checked: false,
@@ -272,4 +273,19 @@ test('HELLO_WEB requests device consent and removes the listener on grant or den
     else await assert.rejects(request,/denied/);
     assert.equal(handler,null);
   }
+});
+
+test('one connection control follows busy state, language and a dropped session', () => {
+  const { context, elements } = loadEditor();
+  const button = elements.get('#btnConnect');
+  assert.equal(button.textContent,'Connect');
+  vm.runInContext("server = {connected:true}; busy = true; controls()",context);
+  assert.equal(button.textContent,'Disconnect');
+  assert.equal(button.disabled,true);
+  vm.runInContext("busy = false; tr = key => key === 'Disconnect' ? 'Trennen' : 'Verbinden'; controls()",context);
+  assert.equal(button.textContent,'Trennen');
+  assert.equal(button.disabled,false);
+  vm.runInContext('clearDevice()',context);
+  assert.equal(button.textContent,'Verbinden');
+  assert.equal(button.dataset.connected,'false');
 });

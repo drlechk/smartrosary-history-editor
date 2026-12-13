@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <link rel="icon" href="favicon.svg">
-<title>Smart Rosary · History Editor</title>
+<title>History Editor</title>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <style>
   :root { --fg:#e7ecf3; --bg:#11151b; --muted:#99a3b5; --accent:#4aa3ff; --bad:#ff5a6b; --ok:#58d38c; --card:#171c23; }
@@ -168,15 +168,14 @@
 </head>
 
 <body>
-<header class="sr-bar header-with-lang">
-  <div class="sr-brand"><a class="dashboard-link" href="https://drlechk.github.io/smartrosary-dashboard/" aria-label="Smart Rosary Dashboard"><img src="favicon.svg" alt=""></a><div><h1 id="titleTxt">Smart Rosary · History Editor</h1>
+<header class="sr-bar header-with-lang sr-mast">
+  <div class="sr-brand"><a class="dashboard-link sr-home" href="https://drlechk.github.io/smartrosary/" aria-label="Smart Rosary"><img src="favicon.svg" alt="">Smart Rosary</a><div><h1 id="titleTxt">History Editor</h1>
     <div id="status" role="status"><span id="devName">Not connected</span><span id="mtu"></span></div></div></div>
   <div class="toolbar-top">
     <button id="btnConnect">Connect</button>
     <button id="btnOpen" disabled>Refresh</button>
-    <button id="btnDisconnect" disabled>Disconnect</button>
   </div>
-  <div class="header-controls"><select id="language" aria-label="Language"><option value="en">EN</option><option value="de">DE</option><option value="pl">PL</option><option value="es">ES</option><option value="fr">FR</option><option value="pt">PT</option></select><button id="sr-mode" type="button" hidden aria-label="Theme"></button></div>
+  <div class="header-controls"><select class="sr-language" id="language" aria-label="Language"><option value="en">EN</option><option value="de">DE</option><option value="pl">PL</option><option value="es">ES</option><option value="fr">FR</option><option value="pt">PT</option></select><button id="sr-mode" type="button" hidden aria-label="Theme"></button></div>
   <div id="globalProg" hidden><div class="bar"></div></div>
 </header>
 <div class="wrap">
@@ -362,8 +361,10 @@ async function setRtcNow() {
 const OTA = '12345678-1234-5678-1234-56789abcdef0';
 let busy = false, pending = null;
 function controls(){
-  $('#btnConnect').disabled = busy || !!server;
-  $('#btnDisconnect').disabled = !server;
+  const toggle = $('#btnConnect');
+  toggle.dataset.connected = String(!!server?.connected);
+  toggle.textContent = tr(server?.connected ? 'Disconnect' : 'Connect');
+  toggle.disabled = busy;
   $('#btnLocal').disabled = busy;
   $('#entriesList').inert = busy;
   for (const id of ['btnClock','btnOpen','btnList','btnRestore','btnRestoreEdited','btnDeleteLog','btnCreateNew'])
@@ -1547,6 +1548,7 @@ function renderLegend() {
 
 document.addEventListener('history-language', event => {
   tr = event.detail;
+  controls();
   if (!server) $('#devName').textContent = tr('Not connected');
   $('#editPk').replaceChildren();
   $('#editDec').replaceChildren();
@@ -1560,8 +1562,12 @@ document.addEventListener('history-language', event => {
 
 /*** Wire UI ***/
 document.addEventListener('sr-theme',()=>{ if (histChart) renderChart(); });
-$('#btnConnect').addEventListener('click',()=>run(connect));
-$('#btnDisconnect').addEventListener('click',()=>server?.disconnect());
+$('#btnConnect').addEventListener('click',()=>run(async () => {
+  if (!server?.connected) return connect();
+  const session = server;
+  session.disconnect();
+  if (server === session && !session.connected) clearDevice();
+}));
 $('#btnClock').addEventListener('click',()=>run(setRtcNow));
 $('#btnList').addEventListener('click',()=>run(doList));
 const canReplace = () => !gEdited || confirm(tr('Discard local changes?'));

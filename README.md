@@ -1,5 +1,7 @@
 # SmartRosary history editor
 
+The Smart Rosary logo opens the [product home page](https://drlechk.github.io/smartrosary/). The connection button switches between Connect and Disconnect according to the Bluetooth session. Refresh remains a separate action.
+
 Standalone Web Bluetooth tool for downloading, inspecting, editing, charting, and restoring the SmartRosary device history file.
 
 [Open History Editor](https://drlechk.github.io/smartrosary-history-editor/) · [GitHub](https://github.com/drlechk/smartrosary-history-editor)

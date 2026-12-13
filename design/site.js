@@ -246,7 +246,7 @@
       root.lang = lang;
       for (const [node, original] of labels) node.data = translate(original);
       document.title = "Smart Rosary \xB7 " + translate("History Editor");
-      document.getElementById("titleTxt").textContent = document.title;
+      document.getElementById("titleTxt").textContent = translate("History Editor");
       selector?.setAttribute("aria-label", translate("Language"));
       document.dispatchEvent(new CustomEvent("history-language", { detail: translate }));
     }
