@@ -170,7 +170,7 @@
 <body>
 <header class="sr-bar header-with-lang sr-mast">
   <div class="sr-brand"><a class="dashboard-link sr-home" href="https://drlechk.github.io/smartrosary/" aria-label="Smart Rosary"><img src="favicon.svg" alt="">Smart Rosary</a><div><h1 id="titleTxt">History Editor</h1>
-    <div id="status" role="status"><span id="devName">Not connected</span><span id="mtu"></span></div></div></div>
+    </div></div>
   <div class="toolbar-top">
     <button id="btnConnect">Connect</button>
     <button id="btnOpen" disabled>Refresh</button>
@@ -209,7 +209,6 @@
 
     <div class="sep"></div>
 
-    <div class="muted" id="fsInfo" role="status"></div>
 
   <div class="row" style="margin-top:8px;">
     <span id="parseSummary" class="badge"></span>
@@ -262,6 +261,17 @@
     <div id="entriesList" class="scroll" style="max-height:360px;"></div>
   </section>
   </main>
+    <aside class="sr-messages">
+      <div class="sr-status-line">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.25"/>
+        </svg>
+        <div>
+          <div id="status" role="status"><span id="devName">Not connected</span><span id="mtu"></span></div>
+          <div class="muted" id="fsInfo" role="status"></div>
+        </div>
+      </div>
+    </aside>
 </div>
 
 <dialog id="editDlg">

@@ -1,3 +1,4 @@
+import './language-links';
 import { enableTheme } from './theme';
 import { headerMenu, labelActions } from './mobile-menu';
 
@@ -99,6 +100,8 @@ function languagePicker() {
   const root = document.documentElement;
   let preferred = navigator.language.slice(0,2);
   try { preferred = localStorage.getItem('sr_lang') || preferred; } catch { /* Optional. */ }
+  const requested = new URLSearchParams(location.search).get('lang');
+  if (requested && (requested === 'en' || languages.includes(requested))) preferred = requested;
   selector.value = languages.includes(preferred) ? preferred : 'en';
   const labels = new Map<Text,string>();
   for (const element of document.querySelectorAll('header button,main button,main h2,main label,main option,#entriesDirty,#entryHint,dialog h3,dialog button,dialog label,dialog label span')) {
