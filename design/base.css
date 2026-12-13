@@ -48,7 +48,7 @@ html[data-site] body :is(.card header,.kpi,.pill,.badge,.summary,.tools,.field-p
 }
 html[data-site] body :is(.hero h1,.sr-title){font:normal clamp(30px,4vw,48px)/1.08 Baskerville,Georgia,serif;letter-spacing:-.032em;color:var(--sr-ink)}
 html[data-site] body :is(.toolbar,.toolbar-status,.toolbar-device,.toolbar-bottom,.toolbar-top,#statusLine,#status,#globalStatus){background:transparent;color:var(--sr-ink);font-size:14px}
-html[data-site] body :is(.card,.panel,.header-with-lang,.toolbar,.header-controls,header,.rows,.sr-tabs) :is(select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color]),button:not(.danger,.uploadBtn,.primary,.nav-button,.nav-center-button,#sr-mode,#connectBtn)){
+html[data-site] body :is(.card,.panel,.header-with-lang,.toolbar,.header-controls,header,.rows,.sr-tabs) :is(select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color]),button:not(.sortbtn,.danger,.uploadBtn,.primary,.nav-button,.nav-center-button,#sr-mode,#connectBtn)){
   background:var(--sr-card);color:var(--sr-ink);border:1px solid var(--sr-line);border-radius:10px;
   max-width:100%;min-height:40px;box-sizing:border-box;
 }
@@ -209,3 +209,17 @@ html[data-site] .card .legend-item { white-space:normal; overflow-wrap:anywhere;
 html[data-site] .card .sep { background:var(--sr-line); }
 html[data-site] .card #filesTitle { overflow-wrap:anywhere; font-size:clamp(21px,6.6vw,29px); }
 html[data-site] .card .row button { white-space:normal; }
+
+html[data-site] .entry-head { align-items:center; font-size:13px; font-weight:700; }
+html[data-site] .entry-head .sortbtn {
+  padding:6px 0; border:0; border-radius:0; box-shadow:none; background:none;
+  color:inherit; font:inherit; text-align:inherit; line-height:1.35;
+}
+html[data-site] .entry-head .sortbtn:is(:hover,:focus-visible) {
+  color:var(--sr-blue); text-decoration:underline; text-underline-offset:4px;
+}
+html[data-site] .entry-head .sortbtn:focus-visible { outline:2px solid currentColor; outline-offset:1px; }
+@media(max-width:700px) {
+  html[data-site] .entry.entry-head { display:flex; flex-wrap:wrap; gap:0 14px; padding-block:4px; }
+  html[data-site] .entry.entry-head .actions { display:none; }
+}
