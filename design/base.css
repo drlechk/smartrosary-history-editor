@@ -61,7 +61,23 @@ html[data-site] body :is(footer,.page-footer,.footer,.deploy-info){color:var(--s
 html[data-site] .sr-tabs{width:min(1180px,94%);margin:16px auto;display:flex;align-items:center;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--sr-line);padding:4px 0}
 html[data-site] .sr-tabs :is(a,button){min-height:44px;display:inline-flex;align-items:center;padding:0 15px;text-decoration:none;font-size:14px;font-weight:700;color:var(--sr-muted);cursor:pointer}
 html[data-site] .sr-tabs a:is(:hover,[aria-current]){background:var(--sr-soft);color:var(--sr-blue);border-radius:10px}
-html[data-site] .sr-sky{background:var(--sr-sky) center/100% 100% no-repeat;color:var(--sr-ink);border-radius:16px}
+/* Crop the 1600 × 520 landscape at the right edge, keeping the church in view. */
+html[data-site] .sr-sky {color:var(--sr-ink); border-radius:16px}
+html[data-site] :is(.sr-sky, main #historyHeading) {
+  position:relative; isolation:isolate; overflow:clip; background:var(--sr-page);
+}
+html[data-site] :is(.sr-sky, main #historyHeading)::before {
+  content:""; position:absolute; z-index:-1; pointer-events:none;
+  aspect-ratio:1600 / 520; height:165%; right:0; top:-37%;
+  background:var(--sr-sky) center/cover no-repeat;
+  mask-image:linear-gradient(to right,transparent,#000 43%);
+}
+@media (max-width:900px) {
+  html[data-site] :is(.sr-sky, main #historyHeading)::before {height:130%; top:-19%}
+}
+@media (max-width:540px) {
+  html[data-site] :is(.sr-sky, main #historyHeading)::before {height:100%; top:0}
+}
 html[data-site] :is(button,input,select,textarea){font-family:inherit}
 @media(max-width:760px){
   html[data-site] .sr-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
@@ -318,7 +334,7 @@ html[data-site] .sr-status-line [role=status] {white-space:pre-wrap; font:inheri
 html[data-site] main #historyHeading {
   grid-column:1/-1; margin:0; padding:clamp(18px,3vw,34px);
   display:flex; align-items:center; min-height:114px; box-sizing:border-box;
-  background:var(--sr-sky) center/cover; border-radius:18px; border:1px solid var(--sr-line);
+  border-radius:18px; border:1px solid var(--sr-line);
   color:var(--sr-ink); font:normal clamp(27px,4vw,36px)/1.1 Baskerville,Georgia,serif;
   letter-spacing:-.025em; overflow-wrap:anywhere;
 }
