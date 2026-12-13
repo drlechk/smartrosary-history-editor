@@ -42,4 +42,21 @@ Restoring a file replaces the device's current `history.bin`. Keep a downloaded 
 
 ## Dependencies
 
-The page loads Chart.js and Patternomaly from jsDelivr. Web Bluetooth requires a compatible browser and a secure context such as HTTPS or localhost.
+The source page loads Chart.js and Patternomaly from jsDelivr. The npm build packages them locally. Web Bluetooth requires a compatible browser and a secure context such as HTTPS or localhost.
+
+## Web release
+
+Use Node.js 22 or newer and npm.
+
+```sh
+npm ci
+npm run build
+npm test
+python3 -m http.server 8080 --directory dist
+```
+
+Edit the TypeScript in `src/` and run `npm run compile` to refresh the checked-in browser entry for direct source hosting. The build checks that it matches and stages only public assets in `dist/`. The workflow runs on main pushes, v-prefixed tags, published releases and manual dispatch. CI uploads the static web artifact. The existing hosting configuration remains independent of this workflow.
+
+## License and credits
+
+Credit **SmartRosary and its contributors**. Noncommercial forks and changes are permitted with attribution. See [LICENSE](LICENSE) and [third-party credits and dependencies](README-LICENSES.md).
