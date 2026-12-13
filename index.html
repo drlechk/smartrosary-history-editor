@@ -2,7 +2,8 @@
 <html data-site="history-editor" lang="en">
 <head>
 <meta charset="utf-8" />
-<title>Rosary – History</title>
+<link rel="icon" href="favicon.svg">
+<title>Smart Rosary · History Editor</title>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <style>
   :root { --fg:#e7ecf3; --bg:#11151b; --muted:#99a3b5; --accent:#4aa3ff; --bad:#ff5a6b; --ok:#58d38c; --card:#171c23; }
@@ -167,22 +168,27 @@
 </head>
 
 <body>
-<header>
-  <h1>History (BLE)</h1>
-  <button id="btnConnect" class="primary">Connect</button>
-  <span id="devName" class="badge muted">– not connected –</span>
-  <span id="mtu" class="badge pill"></span>
-<button id="sr-mode" type="button" hidden aria-label="Theme"></button>
+<header class="sr-bar header-with-lang">
+  <div class="sr-brand"><a class="dashboard-link" href="https://drlechk.github.io/smartrosary-dashboard/" aria-label="Smart Rosary Dashboard"><img src="favicon.svg" alt=""></a><div><h1 id="titleTxt">Smart Rosary · History Editor</h1>
+    <div id="status" role="status"><span id="devName">Not connected</span><span id="mtu"></span></div></div></div>
+  <div class="toolbar-top">
+    <button id="btnConnect">Connect</button>
+    <button id="btnOpen" disabled>Refresh</button>
+    <button id="btnDisconnect" disabled>Disconnect</button>
+  </div>
+  <div class="header-controls"><button id="sr-mode" type="button" hidden aria-label="Theme"></button></div>
+  <div id="globalProg" hidden><div class="bar"></div></div>
 </header>
-
 <div class="wrap">
   <main class="grid">
   <!-- FS panel -->
   <section class="card">
+    <h2 id="filesTitle">History files</h2>
     <div class="row" style="justify-content:space-between; margin-bottom:8px;">
       <div class="row">
-        <button id="btnList">Refresh</button>
-        <button id="btnOpen">Open &amp; Parse</button>
+        <button id="btnClock">Sync clock</button>
+        <button id="btnList">File info</button>
+
         <button id="btnDownload">Download Raw</button>
       </div>
     </div>
@@ -195,15 +201,16 @@
     <div class="sep"></div>
 
     <div class="row" style="gap:8px; align-items:center;">
-      <strong>Restore history.bin</strong>
+      <strong>history.bin</strong>
       <input type="file" id="restoreInput" accept=".bin,application/octet-stream" />
+      <button id="btnLocal" class="primary">Open local file</button>
       <button id="btnRestore">Upload &amp; Restore</button>
       <span id="upProg" class="badge pill muted" style="display:none;"></span>
     </div>
 
     <div class="sep"></div>
 
-    <div class="muted" id="fsInfo"></div>
+    <div class="muted" id="fsInfo" role="status"></div>
 
   <div class="row" style="margin-top:8px;">
     <span id="parseSummary" class="badge"></span>
@@ -215,7 +222,7 @@
   <!-- Chart panel -->
 <section class="card">
   <div class="row chart-header" style="justify-content:space-between;">
-    <strong>Activity</strong>
+    <h2 id="activityTitle">Activity</h2>
     <div class="row">
       <label>Bucket:</label>
       <select id="bucketSel">
@@ -243,7 +250,7 @@
   <!-- Entries list panel -->
   <section class="card">
     <div class="row" style="justify-content:space-between;">
-      <strong>Entries</strong>
+      <h2 id="entriesTitle">Entries</h2>
       <div class="row">
         <button id="btnDownloadEdited" class="btn-sm" style="display:none;">Download Edited</button>
         <button id="btnRestoreEdited" class="btn-sm primary" style="display:none;">Upload Edited</button>
@@ -252,7 +259,7 @@
       </div>
     </div>
     <div class="sep"></div>
-    <div class="muted" style="margin-bottom:6px;">Time is shown in your local timezone.</div>
+    <div class="muted" style="margin-bottom:6px;">Entries use local time. Charts use device time (CET/CEST).</div>
     <div id="entriesList" class="scroll" style="max-height:360px;"></div>
   </section>
   </main>
@@ -318,16 +325,16 @@ const $ = sel => document.querySelector(sel);
 function log(...args){ console.debug('[hist]', ...args); }
 
 function formatRtcNowForDevice() {
-  const now = new Date(); // LOCAL time
+  const now = deviceWall(new Date());
 
   // Month name in English, using *local* time
-  const month = now.toLocaleString('en-US', { month: 'short' }); // "Jan".."Dec"
-  const day   = String(now.getDate()).padStart(2, '0');          // 01..31
-  const year  = now.getFullYear();
+  const month = now.toLocaleString('en-US', { month: 'short', timeZone:'UTC' }); // "Jan".."Dec"
+  const day   = String(now.getUTCDate()).padStart(2, '0');          // 01..31
+  const year  = now.getUTCFullYear();
 
-  const hh = String(now.getHours()).padStart(2, '0');            // 00..23
-  const mm = String(now.getMinutes()).padStart(2, '0');          // 00..59
-  const ss = String(now.getSeconds()).padStart(2, '0');          // 00..59
+  const hh = String(now.getUTCHours()).padStart(2, '0');            // 00..23
+  const mm = String(now.getUTCMinutes()).padStart(2, '0');          // 00..59
+  const ss = String(now.getUTCSeconds()).padStart(2, '0');          // 00..59
 
   return { date: `${month} ${day} ${year}`, time: `${hh}:${mm}:${ss}` };
 }
@@ -347,65 +354,102 @@ async function setRtcNow() {
   pkt.set(encTime, o);
 
   console.debug('[hist] SET_RTC', date, time);
-  await chCtrl.writeValue(pkt);
+  await sendChecked(pkt,0);
 }
 
 /*** Connect ***/
-async function connect() {
-  const dev = await navigator.bluetooth.requestDevice({
-    acceptAllDevices: true,
-    optionalServices: [FS_SVC_UUID]
-  });
-  $('#devName').textContent = dev.name || '(unnamed)';
-  log(`Connecting to ${dev.name || dev.id}...`);
-
-  dev.addEventListener('gattserverdisconnected', () => {
-    log('Disconnected');
-    $('#devName').textContent = '– not connected –';
-    $('#mtu').textContent = '';
+const OTA = '12345678-1234-5678-1234-56789abcdef0';
+let busy = false, pending = null;
+function controls(){
+  $('#btnConnect').disabled = busy || !!server;
+  $('#btnDisconnect').disabled = !server;
+  $('#btnLocal').disabled = busy;
+  $('#entriesList').inert = busy;
+  for (const id of ['btnClock','btnOpen','btnList','btnRestore','btnRestoreEdited','btnDeleteLog','btnCreateNew'])
+    $('#'+id).disabled = busy || !chCtrl;
+}
+async function run(action){
+  if (busy) return;
+  busy = true;
+  controls();
+  try { await action(); }
+  catch (error) {
+    $('#fsInfo').textContent = error.message;
     resetProgress();
-    resetUploadProgress?.();
-    updateEditedUi?.();
+    resetUploadProgress();
+  } finally { busy = false; controls(); }
+}
+
+function clearDevice(){
+  pending?.reject(new Error('Device disconnected.'));
+  chCtrl = chInfo = chData = chStat = service = server = null;
+  $('#devName').textContent = 'Not connected';
+  $('#mtu').textContent = '';
+  resetProgress();
+  resetUploadProgress();
+  controls();
+}
+async function authorize(gatt){
+  const ota = await gatt.getPrimaryService(OTA);
+  const status = await ota.getCharacteristic('12345678-1234-5678-1234-56789abcdef2');
+  const ctrl = await ota.getCharacteristic('b8a7a0e2-1a5d-4c1e-9d93-2c9e2b9e10ff');
+  await status.startNotifications();
+  $('#mtu').textContent = ' · Confirm on device';
+  let listener, timer;
+  try {
+    const consent = new Promise((resolve,reject) => {
+      pending = {reject};
+      listener = event => {
+        const value = event.target.value;
+        if (!value.byteLength) return;
+        const code = value.getUint8(0);
+        if (code === 0xa1) resolve();
+        if (code === 0xa0) reject(new Error('Access denied on device.'));
+      };
+      status.addEventListener('characteristicvaluechanged',listener);
+      timer = setTimeout(()=>reject(new Error('Device confirmation timed out.')),25000);
+    });
+    await Promise.all([consent,ctrl.writeValue(new Uint8Array([0x41]))]);
+  } finally {
+    pending = null;
+    clearTimeout(timer);
+    status.removeEventListener('characteristicvaluechanged',listener);
+  }
+}
+
+async function connect() {
+  if (!navigator.bluetooth) throw new Error('Web Bluetooth unavailable. Open a local history.bin or use a compatible browser.');
+  const dev = await navigator.bluetooth.requestDevice({
+    filters:[{services:[OTA]},{services:[FS_SVC_UUID]}],
+    optionalServices:[OTA,FS_SVC_UUID]
   });
-
-  server = await dev.gatt.connect();
-  service = await server.getPrimaryService(FS_SVC_UUID);
-
-  chCtrl = await service.getCharacteristic(FS_CTRL_UUID);
-  chInfo = await service.getCharacteristic(FS_INFO_UUID);
-  chData = await service.getCharacteristic(FS_DATA_UUID);
-  chStat = await service.getCharacteristic(FS_STAT_UUID);
-
-  await chInfo.startNotifications();
-  chInfo.addEventListener('characteristicvaluechanged', onInfo);
-
-  await chData.startNotifications();
-  chData.addEventListener('characteristicvaluechanged', onData);
-
-  await chStat.startNotifications();
-  chStat.addEventListener('characteristicvaluechanged', onStat);
-
-  $('#mtu').textContent = `ATT cap≈${chData?.maxValueLength || 20}B`;
-  log('Connected. Subscribed to INFO/DATA/STAT.');
-  updateEditedUi?.();
-
-  // Auto-sync RTC here
+  const session = await dev.gatt.connect();
+  server = session;
+  dev.addEventListener('gattserverdisconnected', () => {
+    if (server === session) clearDevice();
+  },{once:true});
+  controls();
+  $('#devName').textContent = dev.name || 'Smart Rosary';
   try {
-    await setRtcNow();
-    log('RTC synced to host time');
-  } catch (e) {
-    log('RTC sync failed: ' + e);
+    await authorize(session);
+    $('#mtu').textContent = '';
+    service = await session.getPrimaryService(FS_SVC_UUID);
+    const ctrl = await service.getCharacteristic(FS_CTRL_UUID);
+    chInfo = await service.getCharacteristic(FS_INFO_UUID);
+    chData = await service.getCharacteristic(FS_DATA_UUID);
+    chStat = await service.getCharacteristic(FS_STAT_UUID);
+    for (const [channel,handler] of [[chInfo,onInfo],[chData,onData],[chStat,onStat]]){
+      await channel.startNotifications();
+      channel.addEventListener('characteristicvaluechanged',handler);
+    }
+    chCtrl = ctrl;
+  } catch (error) {
+    session.disconnect();
+    clearDevice();
+    throw error;
   }
-
-  // (Optional) refresh the file list in the background
-  try { await chCtrl.writeValue(new Uint8Array([OPC.LIST])); } catch {}
-
-  // 🔹 Auto-fetch and render /hist/history.bin
-  try {
-    await openAndRead('history.bin');
-  } catch (e) {
-    log('Auto-open history.bin failed: ' + e);
-  }
+  await doList();
+  if (!gEdited && !window.__lastBlob) await openAndRead();
 }
 
 /*** INFO notifications: NDJSON {name,size}\n from LIST ***/
@@ -433,7 +477,12 @@ let downloadFinalized = false;
 let lastDownloadProgressTs = 0;
 const DOWNLOAD_PROGRESS_TIMEOUT_MS = 30000;
 
+function progress(done,total) {
+  $('#globalProg').hidden = false;
+  $('#globalProg .bar').style.width = (total ? Math.min(100,100*done/total) : 0)+'%';
+}
 function showProgress() {
+  progress(downloadSoFar,downloadTotal);
   const el = $('#dlProgress');
   if (!downloadActive) { el.style.display = 'none'; return; }
   el.style.display = 'inline-block';
@@ -449,6 +498,7 @@ function showProgress() {
   }
 }
 function resetProgress(){
+  $('#globalProg').hidden = true;
   downloadActive = false;
   downloadBuf = [];
   downloadTarget = null;
@@ -481,7 +531,7 @@ function onData(e){
 
 /*** STAT notifications: 1B code + 4B aux(LE) ***/
 function rd32LE(dv, off){ return dv.getUint32(off, true); }
-let upCredits = 0;  // upload credits (0x01 from firmware)
+
 
 function onStat(e){
   const dv = e.target.value;
@@ -492,6 +542,12 @@ function onStat(e){
   const code = dv.getUint8(0);
   const aux  = rd32LE(dv,1);
 
+  if (pending?.resolve) {
+    if (pending.expected === code) pending.resolve(aux);
+    else if (code === 0xc3 || code >= 0xe0)
+      pending.reject(new Error('Device rejected transfer (0x'+code.toString(16)+').'));
+    return;
+  }
   switch (code) {
     case 0xD0:
       downloadTotal = aux >>> 0;
@@ -509,7 +565,7 @@ function onStat(e){
       if (downloadActive) finalizeDownload();
       resetProgress();
       break;
-    case 0x01: upCredits++; showUploadProgress(); break;
+    case 0x01:
     case 0x00: break;
     default:
       if (code >= 0xE0) {
@@ -528,7 +584,7 @@ function resetList(){
 function appendFile(name, size){
   const row = document.createElement('div');
   row.className = 'row';
-  row.innerHTML = `<span class="mono">${name}</span><span class="muted">${size} B</span>`;
+  row.textContent = name + " · " + size + " B";
   $('#fileList').appendChild(row);
 }
 
@@ -578,7 +634,7 @@ async function openAndRead(name = 'history.bin'){
   const nextPkt = new Uint8Array([OPC.SEND_NEXT, 0x00, 0x00]);
   let guard = 0;
   let idleRounds = 0;
-  while (downloadActive && guard < 4000) {
+  while (downloadActive && guard < downloadTotal + 6) {
     const before = downloadSoFar;
     try {
       await chCtrl.writeValue(nextPkt);
@@ -655,7 +711,7 @@ function finalizeDownload(){
 }
 
 function downloadRawFile(){
-  if (!window.__lastBlob || !window.__lastBlob.blob) { alert('No data yet. Use "Open & Parse" first.'); return; }
+  if (!window.__lastBlob || !window.__lastBlob.blob) { alert('No data yet. Open a local file or refresh the device first.'); return; }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(window.__lastBlob.blob);
   a.download = 'history.bin';
@@ -666,26 +722,20 @@ function downloadRawFile(){
 /*** Delete / Create ***/
 async function deleteLog(){
   if (!confirm('Delete history.bin (truncate)?')) return;
-  await chCtrl.writeValue(new Uint8Array([OPC.DELETE_LOG]));
+  await sendChecked(Uint8Array.of(OPC.DELETE_LOG),0);
   await new Promise(r=>setTimeout(r,150));
-  doList();
+  await doList();
 }
 async function createNewLog(){
   if (!confirm('Create new empty history.bin?')) return;
-  await chCtrl.writeValue(new Uint8Array([OPC.CREATE_NEW]));
+  await sendChecked(Uint8Array.of(OPC.CREATE_NEW),0);
   await new Promise(r=>setTimeout(r,150));
-  doList();
+  await doList();
 }
 
 /*** ===== RESTORE (UPLOAD) ===== ***/
 let uploading = false;
 let upTotal = 0, upSent = 0;
-let lastCreditTs = 0;
-const CREDIT_STALL_MS = 2000;
-const PROGRESS_TIMEOUT_MS = 30000;
-const CHUNK_MAX = 200;
-const CHUNK_MIN = 40;
-let dynChunk = 160;
 
 function _crc32(bytes){
   let crc = 0xFFFFFFFF>>>0;
@@ -696,6 +746,7 @@ function _crc32(bytes){
   return (~crc)>>>0;
 }
 function showUploadProgress(){
+  progress(upSent,upTotal);
   const el = $('#upProg');
   if (!uploading) { el.style.display='none'; return; }
   el.style.display='inline-block';
@@ -703,7 +754,8 @@ function showUploadProgress(){
   el.textContent = `Uploading ${upSent}/${upTotal} B (${pct}%)`;
 }
 function resetUploadProgress(){
-  uploading = false; upTotal = 0; upSent = 0; upCredits = 0;
+  $('#globalProg').hidden = true;
+  uploading = false; upTotal = 0; upSent = 0;
   $('#upProg').style.display='none';
 }
 
@@ -715,83 +767,52 @@ async function doRestoreFromFile(f){
   await doRestoreFromBytes(bytes);
 }
 
+// The firmware truncates on BEGIN and appends on DATA. Never replay a packet
+// after an ambiguous failure. Subscribe before writing so fast ACKs are seen.
+async function sendChecked(packet, expected) {
+  if (pending) throw new Error('Another transfer is in progress.');
+  let timer;
+  try {
+    const ack = new Promise((resolve,reject) => {
+      pending = {expected,resolve,reject};
+      timer = setTimeout(()=>reject(new Error('History transfer timed out.')),10000);
+    });
+    const [size] = await Promise.all([ack,chCtrl.writeValue(packet)]);
+    return size;
+  } finally {
+    pending = null;
+    clearTimeout(timer);
+  }
+}
 async function doRestoreFromBytes(bytes){
-  if (!bytes || !bytes.length) { alert('No history data.'); return; }
-  if (!chCtrl) { alert('Not connected.'); return; }
-
-  if (bytes.length % 5 !== 0) {
-    if (!confirm(`File size ${bytes.length} is not a multiple of 5 bytes.\nUpload anyway?`)) return;
-  }
-
-  uploading = true; upTotal = bytes.length; upSent = 0; upCredits = 0;
-  dynChunk = Math.min(CHUNK_MAX, Math.max(CHUNK_MIN, 160));
+  if (!bytes?.length || bytes.length % 5 || bytes.length > 0xffffffff)
+    throw new Error('Expected complete five-byte history records.');
+  if (!chCtrl || uploading || downloadActive) throw new Error('Device is not ready.');
+  const chunk = Math.min(160,(chCtrl.maxValueLength || 20)-5);
+  if (chunk <= 0) throw new Error('BLE packet size too small.');
+  uploading = true;
+  upTotal = bytes.length;
+  upSent = 0;
   showUploadProgress();
-
-  const sz = bytes.length >>> 0;
-  const begin = new Uint8Array(1 + 4);
-  begin[0] = OPC.RESTORE_BEGIN;
-  begin[1] =  sz        & 0xFF;
-  begin[2] = (sz >>  8) & 0xFF;
-  begin[3] = (sz >> 16) & 0xFF;
-  begin[4] = (sz >> 24) & 0xFF;
-
-  await chCtrl.writeValue(begin);
-
-  lastCreditTs = performance.now();
-  let guardWait = 0;
-  while (upCredits <= 0 && guardWait < 5000) {
-    if (performance.now() - lastCreditTs > CREDIT_STALL_MS) lastCreditTs = performance.now();
-    await new Promise(r=>setTimeout(r,10));
-    guardWait++;
-  }
-  if (upCredits <= 0) { alert('Device did not grant credit to start upload.'); resetUploadProgress(); return; }
-
-  for (let off = 0; off < bytes.length; ) {
-    let waited = 0;
-    while (upCredits <= 0) {
-      if (performance.now() - lastCreditTs > CREDIT_STALL_MS) {
-        dynChunk = Math.max(CHUNK_MIN, (dynChunk/2)|0);
-        lastCreditTs = performance.now();
-      }
-      if (waited > PROGRESS_TIMEOUT_MS/10) {
-        alert('Upload timed out (no credits).'); resetUploadProgress(); return;
-      }
-      await new Promise(r=>setTimeout(r,10));
-      waited++;
+  try {
+    const begin = new Uint8Array(5);
+    begin[0] = OPC.RESTORE_BEGIN;
+    new DataView(begin.buffer).setUint32(1,bytes.length,true);
+    await sendChecked(begin,0x01);
+    while (upSent < upTotal) {
+      const slice = bytes.subarray(upSent, upSent+chunk);
+      const packet = new Uint8Array(slice.length+5);
+      packet[0] = OPC.RESTORE_DATA;
+      packet.set(slice,1);
+      new DataView(packet.buffer).setUint32(slice.length+1,_crc32(slice),true);
+      await sendChecked(packet,0x01);
+      upSent += slice.length;
+      showUploadProgress();
     }
-    upCredits--;
-
-    const n = Math.min(dynChunk, bytes.length - off);
-    const slice = bytes.subarray(off, off + n);
-    const c = _crc32(slice);
-
-    const pkt = new Uint8Array(1 + n + 4);
-    pkt[0] = OPC.RESTORE_DATA;
-    pkt.set(slice, 1);
-    pkt[1 + n] =  c        & 0xFF;
-    pkt[2 + n] = (c >>  8) & 0xFF;
-    pkt[3 + n] = (c >> 16) & 0xFF;
-    pkt[4 + n] = (c >> 24) & 0xFF;
-
-    let wrote=false, tries=0;
-    while(!wrote && tries<3){
-      try { await chCtrl.writeValue(pkt); wrote=true; }
-      catch { tries++; await new Promise(r=>setTimeout(r,20)); }
-    }
-    if (!wrote) { alert('BLE write failed.'); resetUploadProgress(); return; }
-
-    off += n; upSent = off; showUploadProgress();
-
-    if (performance.now() - lastCreditTs < 300) {
-      dynChunk = Math.min(CHUNK_MAX, dynChunk + 16);
-    }
-  }
-
-  try { await chCtrl.writeValue(new Uint8Array([OPC.RESTORE_DONE])); } catch {}
-  uploading = false; showUploadProgress();
-
-  await new Promise(r=>setTimeout(r,200));
-  await doList();
+    const size = await sendChecked(Uint8Array.of(OPC.RESTORE_DONE),0x00);
+    if (size !== bytes.length) throw new Error('Device reported an incorrect history size.');
+    $('#fsInfo').textContent = 'Device confirmed '+size+' B.';
+  } finally { resetUploadProgress(); }
 }
 
 /*** ===== Parsing & Chart ===== ***/
@@ -912,8 +933,16 @@ function deleteEntry(idx){
   renderEntries();
 }
 
+// UTC accessors on this synthetic date represent the device's civil time.
+const clock = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',
+  year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23',
+  minute:'2-digit',second:'2-digit'});
+function deviceWall(date){
+  const t = Object.fromEntries(clock.formatToParts(date).map(p=>[p.type,+p.value]));
+  return new Date(Date.UTC(t.year,t.month-1,t.day,t.hour,t.minute,t.second));
+}
 function startOfTodayUTC(){
-  const now = new Date();
+  const now = deviceWall(new Date());
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0,0,0,0));
 }
 function startOfFirmwareWeekUTC(d){
@@ -928,16 +957,16 @@ function startOfYearUTC(d){  return new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
 const MONTH_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const WEEK_DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function fixedLabels(mode){
-  if (mode==='day')   return Array.from({length:24}, (_,h)=>String(h).padStart(2,'0'));
+  if (mode==='day')   return Array.from({length:12}, (_,h)=>String(h*2).padStart(2,'0'));
   if (mode==='week')  return WEEK_DOW.slice();
-  if (mode==='month') return Array.from({length:31}, (_,d)=>String(d+1));
+  if (mode==='month') return Array.from({length:new Date(getPeriodBounds(mode).end-1).getUTCDate()}, (_,d)=>String(d+1));
   if (mode==='year')  return MONTH_SHORT.slice();
   return [];
 }
 
 let periodAnchor = startOfTodayUTC();
 function setAnchorToNow(mode){
-  const now = new Date();
+  const now = deviceWall(new Date());
   if (mode==='day')   periodAnchor = startOfTodayUTC();
   if (mode==='week')  periodAnchor = startOfFirmwareWeekUTC(now);
   if (mode==='month') periodAnchor = startOfMonthUTC(now);
@@ -1002,7 +1031,7 @@ function binIndexForDate(d, mode, periodStart){
     const sameDay = d.getUTCFullYear()===periodStart.getUTCFullYear()
                  && d.getUTCMonth()===periodStart.getUTCMonth()
                  && d.getUTCDate()===periodStart.getUTCDate();
-    return sameDay ? d.getUTCHours() : -1;
+    return sameDay ? Math.floor(d.getUTCHours()/2) : -1;
   }
   if (mode==='week'){
     const diffMs = d - periodStart;
@@ -1037,30 +1066,30 @@ function buildDatasetsFixed(mode){
     { pk:2, parts:[1,2,3,4,5] },
     { pk:3, parts:[1,2,3,4,5] },
     { pk:4, parts:[1,2,3,4,5] },
-    { pk:7, parts:[1,2,3,4,5] },
+
   ];
 
+  const dated = gRows.filter(r=>r.dateValid).map(r=>({...r,wall:deviceWall(r.date)}));
   for (const category of categories){
     const pk = category.pk;
     for (const part of category.parts){
       const solid = new Array(L).fill(0);
       const intent = new Array(L).fill(0);
 
-      for (const r of gRows){
-        if (!r.dateValid || !(r.date instanceof Date)) continue;
-        const t = r.date;
+      for (const r of dated){
+        const t = r.wall;
         if (!(t >= startUTC && t < endUTC)) continue;
 
         const bin = binIndexForDate(t, mode, startUTC);
         if (bin < 0 || bin >= L) continue;
 
         const rowIsPeace = r.pk === 6 && r.dec === 0;
-        const rowIsChaplet = !rowIsPeace && (r.dec === 0 || r.pk === 5);
+        const rowIsChaplet = !rowIsPeace && r.dec === 0;
         if (pk === 6) {
           if (!rowIsPeace) continue;
         } else if (pk === 5) {
           if (!rowIsChaplet) continue;
-        } else if (rowIsPeace || rowIsChaplet || r.pk !== pk || r.dec !== part) {
+        } else if (rowIsPeace || rowIsChaplet || (r.pk >= 5 ? 0 : r.pk) !== pk || r.dec !== part) {
           continue;
         }
 
@@ -1297,6 +1326,7 @@ function openEdit(idx){
   $('#editIntent').checked = !!r.intent;
 
   const dlg = $('#editDlg');
+  dlg.returnValue = '';
   dlg?.showModal?.();
 }
 
@@ -1315,6 +1345,10 @@ function applyEditFromDialog(){
   const dt = new Date(`${dateStr}T${timeStr}`);
   const ts = Number.isFinite(dt.getTime()) ? Math.floor(dt.getTime() / 1000) >>> 0 : (r.ts >>> 0);
 
+  if (!isPlausibleHistoryEpoch(Math.floor(dt.getTime()/1000))) {
+    alert('Choose a valid date between 2020 and 2099.');
+    return;
+  }
   r.ts = ts;
   r.date = new Date(ts * 1000);
   r.noDateTime = false;
@@ -1417,14 +1451,15 @@ function renderChart(){
 
   $('#periodLabel').textContent = periodText(bucket);
 
+  const dark = document.documentElement?.dataset.srTheme === 'dark';
   const options = {
     responsive:true, maintainAspectRatio:false,
     plugins:{ legend:{ display:false } },
     scales:{
-      x:{ type:'category', stacked:true, ticks:{ color:'#cfe4ff', autoSkip:false, maxRotation:45, minRotation:45 }, grid:{ color:'#1a2733' } },
-      y:{ stacked:true, beginAtZero:true, ticks:{ color:'#cfe4ff', precision:0 }, grid:{ color:'#1a2733' } }
+      x:{ type:'category', stacked:true, ticks:{ color:dark?'#cfe4ff':'#345170', autoSkip:false, maxRotation:45, minRotation:45 }, grid:{ color:dark?'#294363':'#dae5f0' } },
+      y:{ stacked:true, beginAtZero:true, ticks:{ color:dark?'#cfe4ff':'#345170', precision:0 }, grid:{ color:dark?'#294363':'#dae5f0' } }
     },
-    animations:{ y:{ from:0, duration:700, easing:'easeOutCubic' } }
+    animation:false
   };
 
   if (!histChart){
@@ -1432,6 +1467,7 @@ function renderChart(){
   } else {
     histChart.data.labels = labels;
     histChart.data.datasets = datasets;
+    histChart.options = options;
     histChart.update();
   }
 }
@@ -1501,14 +1537,25 @@ function renderLegend() {
 }
 
 /*** Wire UI ***/
-$('#btnConnect').addEventListener('click', async ()=>{
-  try { await connect(); } catch(e){ console.error(e); }
-});
-$('#btnList').addEventListener('click', ()=> doList());
-$('#btnOpen').addEventListener('click', ()=> openAndRead());
-$('#btnDownload').addEventListener('click', ()=> downloadRawFile());
-$('#btnDeleteLog').addEventListener('click', deleteLog);
-$('#btnCreateNew').addEventListener('click', createNewLog);
+document.addEventListener('sr-theme',()=>{ if (histChart) renderChart(); });
+$('#btnConnect').addEventListener('click',()=>run(connect));
+$('#btnDisconnect').addEventListener('click',()=>server?.disconnect());
+$('#btnClock').addEventListener('click',()=>run(setRtcNow));
+$('#btnList').addEventListener('click',()=>run(doList));
+const canReplace = () => !gEdited || confirm('Discard local changes?');
+$('#btnOpen').addEventListener('click',()=>run(async()=>{ if (canReplace()) await openAndRead(); }));
+$('#btnDownload').addEventListener('click',downloadRawFile);
+$('#btnDeleteLog').addEventListener('click',()=>run(deleteLog));
+$('#btnCreateNew').addEventListener('click',()=>run(createNewLog));
+$('#btnLocal').addEventListener('click',()=>run(async()=>{
+  const file = $('#restoreInput').files?.[0];
+  if (!file || file.size % 5) throw new Error('Choose a complete history.bin file.');
+  if (!canReplace()) return;
+  parseHistory(new Uint8Array(await file.arrayBuffer()));
+  window.__lastBlob = {name:'history.bin',blob:file};
+  $('#fsInfo').textContent = file.name;
+}));
+controls();
 
 $('#bucketSel').addEventListener('change', ()=>{
   setAnchorToNow($('#bucketSel').value);
@@ -1531,7 +1578,7 @@ $('#btnRestore').addEventListener('click', async ()=>{
   if (!f) { alert('Pick a history.bin file first.'); return; }
   if (!confirm('This will overwrite the current history on the device. Continue?')) return;
   try {
-    await doRestoreFromFile(f);
+    await run(()=>doRestoreFromFile(f));
   } catch(e) {
     console.error(e);
     alert('Restore failed: ' + e.message);
@@ -1565,7 +1612,7 @@ $('#entriesList').addEventListener('click', (e)=>{
 });
 $('#btnDownloadEdited').addEventListener('click', ()=> downloadEditedHistory());
 $('#btnRestoreEdited').addEventListener('click', async ()=>{
-  try { await restoreEditedHistory(); }
+  try { await run(restoreEditedHistory); }
   catch(e){ console.error(e); alert('Restore edited failed: ' + e.message); resetUploadProgress(); }
 });
 $('#editDlg').addEventListener('close', ()=>{

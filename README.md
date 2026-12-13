@@ -2,7 +2,15 @@
 
 Standalone Web Bluetooth tool for downloading, inspecting, editing, charting, and restoring the SmartRosary device history file.
 
-Repository: https://gitea.drlechk.net/lech/smartrosary-history-editor
+[Open History Editor](https://drlechk.github.io/smartrosary-history-editor/) · [GitHub](https://github.com/drlechk/smartrosary-history-editor)
+
+Open a local `history.bin` without Bluetooth, or connect and confirm access on the device. Clock sync is optional. The day chart uses twelve two-hour intervals in CET/CEST. Weeks begin on Sunday.
+
+**Keep a raw backup before uploading.** Firmware truncates the file at the start of a restore. The editor checks record boundaries, waits for each CRC-protected packet to be accepted and compares the stored byte count. If interrupted, reconnect and restore your backup.
+
+## Deployment
+
+GitHub Actions builds and tests the project with Node 22 on main, version tags and published releases, then publishes `dist/` to GitHub Pages. Manual deployment is also available.
 
 ## Run locally
 
@@ -55,7 +63,7 @@ npm test
 python3 -m http.server 8080 --directory dist
 ```
 
-Edit the TypeScript in `src/` and run `npm run compile` to refresh the checked-in browser entry for direct source hosting. The build checks that it matches and stages only public assets in `dist/`. The workflow runs on main pushes, v-prefixed tags, published releases and manual dispatch. CI uploads the static web artifact. The existing hosting configuration remains independent of this workflow.
+Edit the TypeScript in `src/` and run `npm run compile` to refresh the checked-in browser entry for direct source hosting. The build checks that it matches and stages only public assets in `dist/`. The workflow runs on main pushes, v-prefixed tags, published releases and manual dispatch. GitHub Actions deploys the tested artifact to Pages.
 
 ## License and credits
 

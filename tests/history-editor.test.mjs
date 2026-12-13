@@ -195,3 +195,81 @@ test('BLE download rejects missing bytes instead of parsing partial records', as
   assert.equal(context.__lastBlob, null);
   assert.match(elements.get('#fsInfo').textContent, /download rejected/i);
 });
+
+test('restore validates before truncating and checks CRC, credits and final byte count', async () => {
+  for (const mode of ['ok','crc','short','invalid','disconnect']) {
+    const {context} = loadEditor();
+    installFirmwareSimulator(context,historyBytes());
+    context.mode = mode;
+    context.bytes = mode === 'invalid' ? new Uint8Array(4) : historyBytes();
+    context.opcodes = [];
+    context.saved = [];
+    vm.runInContext(`
+      chCtrl.writeValue = async packet => {
+        opcodes.push(packet[0]);
+        const view = new DataView(packet.buffer);
+        if (packet[0] === 0x77) {
+          if (view.getUint32(1,true) !== bytes.length) throw new Error('size');
+          __status(1,0);
+        } else if (packet[0] === 0x78) {
+          const part = packet.slice(1,-4);
+          if (_crc32(part) !== view.getUint32(packet.length-4,true)) throw new Error('CRC');
+          if (mode === 'disconnect') return clearDevice();
+          saved.push(...part);
+          __status(mode === 'crc' ? 0xc3 : 1,0);
+        } else if (packet[0] === 0x79) __status(0, saved.length - Number(mode === 'short'));
+      };
+    `,context);
+    const restore = vm.runInContext('doRestoreFromBytes(bytes)',context);
+    if (mode === 'ok') {
+      await restore;
+      assert.deepEqual(context.saved,Array.from(context.bytes));
+      assert.equal(context.opcodes.at(-1),0x79);
+    } else {
+      await assert.rejects(restore, {crc:/0xc3/,short:/incorrect/,invalid:/five-byte/,disconnect:/disconnected/}[mode]);
+      if (mode === 'invalid') assert.deepEqual(context.opcodes,[]);
+      if (mode === 'crc') assert.deepEqual(context.opcodes,[0x77,0x78]);
+    }
+    assert.equal(vm.runInContext('uploading || pending !== null',context),false);
+  }
+});
+
+test('device time, leap month and firmware weights match around Sunday midnight', () => {
+  const {context} = loadEditor();
+  vm.runInContext(`
+    const date = new Date('2026-03-28T23:30:00Z');
+    periodAnchor = deviceWall(date);
+    gRows = [ {pk:5,dec:1}, {pk:6,dec:0}, {pk:1,dec:0}, {pk:2,dec:2} ]
+      .map(row=>({...row,dateValid:true,date}));
+    gRows.push({dateValid:false,pk:6,dec:0});
+    globalThis.day = buildDatasetsFixed('day');
+    globalThis.weekday = periodAnchor.getUTCDay();
+    periodAnchor = new Date('2024-02-01');
+    globalThis.days = fixedLabels('month').length;
+  `,context);
+  assert.equal(context.days,29);
+  assert.equal(context.weekday,0);
+  assert.equal(context.day.labels.length,12);
+  assert.ok(Math.abs(context.day.datasets.reduce((sum,d)=>sum+d.data[0],0)-2.4)<1e-6);
+});
+
+test('HELLO_WEB requests device consent and removes the listener on grant or denial',async()=>{
+  for (const grant of [true,false]) {
+    const {context} = loadEditor();
+    let handler;
+    const channel = {
+      async startNotifications(){},
+      addEventListener(_,fn){handler=fn;},
+      removeEventListener(_,fn){assert.equal(handler,fn);handler=null;},
+      async writeValue(packet){
+        assert.deepEqual([...packet],[0x41]);
+        handler({target:{value:new DataView(Uint8Array.of(grant?0xa1:0xa0).buffer)}});
+      }
+    };
+    context.gatt = {getPrimaryService:async()=>({getCharacteristic:async()=>channel})};
+    const request = vm.runInContext('authorize(gatt)',context);
+    if (grant) await request;
+    else await assert.rejects(request,/denied/);
+    assert.equal(handler,null);
+  }
+});
