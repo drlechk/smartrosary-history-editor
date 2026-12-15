@@ -9,7 +9,7 @@ Standalone Web Bluetooth tool for downloading, inspecting, editing, charting, an
 
 [Open History Editor](https://drlechk.github.io/smartrosary-history-editor/) · [GitHub](https://github.com/drlechk/smartrosary-history-editor)
 
-☕ Enjoying Smart Rosary? [Buy me a coffee](https://buymeacoffee.com/drlechk) to support the project.
+<a href="https://buymeacoffee.com/drlechk"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" width="180"></a>
 
 Select English, German, Polish, French, Spanish or Portuguese in the header. A supported `?lang=` value takes priority over the saved landing page language (`sr_lang`) and the browser preference. Device and file status appear below the entries.
 
