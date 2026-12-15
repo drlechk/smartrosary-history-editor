@@ -1,5 +1,8 @@
 # SmartRosary history editor
 
+> [!NOTE]
+> The [History Editor is now built into the SmartRosary Dashboard](https://drlechk.github.io/smartrosary-dashboard/#historyEditorTitle). Open **History** to find it directly below the activity chart. The editor uses the dashboard’s Bluetooth connection. The standalone version remains available.
+
 The Smart Rosary logo opens the [product home page](https://drlechk.github.io/smartrosary/). The connection button switches between Connect and Disconnect according to the Bluetooth session. Refresh remains a separate action.
 
 Standalone Web Bluetooth tool for downloading, inspecting, editing, charting, and restoring the SmartRosary device history file.
