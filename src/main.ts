@@ -1,3 +1,4 @@
+import './project-links';
 import './browser-hint';
 import './language-links';
 import { enableTheme } from './theme';
