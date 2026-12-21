@@ -248,6 +248,8 @@
   });
   var languages = ["de", "pl", "fr", "es", "pt"];
   var messages = {
+    "Add prayer": ["Gebet nachtragen", "Dodaj modlitw\u0119", "Ajouter une pri\xE8re", "A\xF1adir oraci\xF3n", "Adicionar ora\xE7\xE3o"],
+    "All five parts (I\u2013V)": ["Alle f\xFCnf Teile (I\u2013V)", "Wszystkie pi\u0119\u0107 cz\u0119\u015Bci (I\u2013V)", "Les cinq dizaines (I\u2013V)", "Las cinco decenas (I\u2013V)", "As cinco dezenas (I\u2013V)"],
     "History Editor": ["Verlaufseditor", "Edytor historii", "\xC9diteur d\u2019historique", "Editor del historial", "Editor de hist\xF3rico"],
     "Connect": ["Verbinden", "Po\u0142\u0105cz", "Connecter", "Conectar", "Ligar"],
     "Refresh": ["Aktualisieren", "Od\u015Bwie\u017C", "Actualiser", "Actualizar", "Atualizar"],

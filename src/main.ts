@@ -13,6 +13,7 @@ addEventListener('DOMContentLoaded', () => {
 
 const languages = ['de','pl','fr','es','pt'];
 const messages: Record<string, [string,string,string,string,string]> = {
+"Add prayer": ["Gebet nachtragen", "Dodaj modlitwę", "Ajouter une prière", "Añadir oración", "Adicionar oração"], "All five parts (I–V)": ["Alle fünf Teile (I–V)", "Wszystkie pięć części (I–V)", "Les cinq dizaines (I–V)", "Las cinco decenas (I–V)", "As cinco dezenas (I–V)"],
   "History Editor": ["Verlaufseditor", "Edytor historii", "Éditeur d’historique", "Editor del historial", "Editor de histórico"],
   "Connect": ["Verbinden", "Połącz", "Connecter", "Conectar", "Ligar"],
   "Refresh": ["Aktualisieren", "Odśwież", "Actualiser", "Actualizar", "Atualizar"],
