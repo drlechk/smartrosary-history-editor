@@ -93,3 +93,11 @@ test('device feedback follows the last content card outside the sticky header', 
   assert.ok(html.indexOf('id="status"') > feedback);
   assert.match(html.slice(feedback),/role="status"/);
 });
+
+test('the published entry point declares its own canonical URL', () => {
+  const head = readFileSync('dist/index.html', 'utf8').split('</head>')[0];
+  assert.deepEqual(head.match(/<link rel="canonical"[^>]*>/g), [
+    '<link rel="canonical" href="https://drlechk.github.io/smartrosary-history-editor/">'
+  ]);
+  assert.doesNotMatch(head, /noindex/i);
+});
